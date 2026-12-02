@@ -1,0 +1,1246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Undo History</title>
+<meta name="description" content="Something went wrong in Tinkerton this morning. Someone changed exactly one setting. Find it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#f3ede2; --panel:#fffcf6; --panel2:#f6efe3; --ink:#2b2520; --muted:#76695b; --line:#e3d7c3;
+  --accent:#b65d1c; --accentSoft:#f6dcc0; --accentInk:#fff;
+  --red:#d94a35; --blue:#3270cc; --good:#2c8a52; --bad:#c93a3a;
+  --hl:#fff0c2; --hlInk:#7a4d00; --missing:#a89c8e;
+  --shadow:0 1px 0 rgba(0,0,0,.03),0 8px 24px rgba(70,45,20,.08);
+  --r:16px; --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --display:"Fredoka",var(--font);
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#15161b; --panel:#1f2128; --panel2:#262932; --ink:#efe7db; --muted:#a69b8d; --line:#343744;
+  --accent:#f0a35a; --accentSoft:#4a3420; --accentInk:#1b1208; --red:#ff6f5a; --blue:#72a6ff; --good:#5cc483; --bad:#ff6b6b;
+  --hl:#4a3a12; --hlInk:#ffd98a; --missing:#7f776d; --shadow:0 8px 28px rgba(0,0,0,.4);
+}}
+:root[data-theme="dark"]{
+  --bg:#15161b; --panel:#1f2128; --panel2:#262932; --ink:#efe7db; --muted:#a69b8d; --line:#343744;
+  --accent:#f0a35a; --accentSoft:#4a3420; --accentInk:#1b1208; --red:#ff6f5a; --blue:#72a6ff; --good:#5cc483; --bad:#ff6b6b;
+  --hl:#4a3a12; --hlInk:#ffd98a; --missing:#7f776d; --shadow:0 8px 28px rgba(0,0,0,.4);
+}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font)}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;letter-spacing:.2px}
+.top{display:flex;align-items:center;gap:16px;padding:12px 20px;flex-wrap:wrap;max-width:1440px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand h1{font-size:24px;line-height:1}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:4px;background:var(--panel2);padding:4px;border-radius:999px;border:1px solid var(--line)}
+.tab{border:0;background:none;padding:7px 14px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted)}
+.tab.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.iconbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:17px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:18px;padding:0 20px 28px;max-width:1440px;margin:0 auto;align-items:start}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:12px;position:sticky;top:10px}
+.stagehead{display:flex;align-items:center;gap:12px;margin:2px 4px 10px;flex-wrap:wrap}
+.bigclock{font:600 30px/1 var(--display);min-width:84px}
+.viewnote{color:var(--muted);font-size:13px;flex:1;min-width:160px}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.mapwrap{border-radius:12px;overflow:hidden;position:relative;background:#cfe2b1}
+.mapscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#map{display:block;width:100%;height:auto;min-width:0;user-select:none}
+#map .pl{cursor:pointer}
+#map .pl:hover .hit{fill:rgba(255,255,255,.18)}
+#map .fog .art{filter:grayscale(1) opacity(.42)}
+#map .sel-ring{fill:none;stroke:#b65d1c;stroke-width:3;stroke-dasharray:7 5}
+#map text{font-family:var(--font)}
+.timeline{display:flex;align-items:center;gap:8px;margin:12px 2px 2px}
+.tl-btn{border:1px solid var(--line);background:var(--panel2);border-radius:10px;height:36px;min-width:36px;padding:0 10px;font-weight:700}
+.ticks{flex:1;position:relative;height:46px;display:grid;grid-template-columns:repeat(25,1fr);align-items:end}
+.tick{border:0;background:none;padding:0;height:46px;position:relative}
+.tick::before{content:"";position:absolute;left:50%;bottom:16px;width:2px;height:10px;margin-left:-1px;background:var(--line);border-radius:2px}
+.tick.q::before{height:16px;background:var(--muted);opacity:.6}
+.tick .lab{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font:600 10.5px/1 var(--mono);color:var(--muted);white-space:nowrap}
+.tick.photo::after{content:"";position:absolute;left:50%;top:2px;width:12px;height:12px;margin-left:-6px;border-radius:4px;background:var(--accent);box-shadow:0 0 0 2px var(--panel)}
+.tick.cur::before{background:var(--accent);height:26px;width:4px;margin-left:-2px;opacity:1}
+.tick.cur .lab{color:var(--ink)}
+.photobar{display:flex;align-items:center;gap:10px;margin:10px 2px 0;min-height:40px;flex-wrap:wrap}
+.photobar .hint{color:var(--muted);font-size:13px;flex:1}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:9px 14px;font-weight:650;display:inline-flex;align-items:center;gap:8px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accentInk)}
+.btn.ghost{background:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn .cost{font:600 11px/1 var(--mono);opacity:.8;border:1px solid currentColor;border-radius:6px;padding:2px 5px}
+aside{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
+.kicker{font:600 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.headline{display:flex;gap:12px;align-items:flex-start;margin:10px 0 8px}
+.headline .ico{font-size:34px;line-height:1}
+.headline h2{font-size:22px;line-height:1.15}
+.headline p{margin:4px 0 0;font-weight:600}
+.lede{color:var(--muted);font-size:13.5px;margin:6px 0 12px}
+.meters{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:8px 0 12px}
+.meter{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.pips{display:flex;gap:4px}
+.pip{width:14px;height:14px;border-radius:5px;border:2px solid var(--accent)}
+.pip.used{background:var(--accent)}
+.scale{font-size:16px;letter-spacing:2px}
+.scale .x{opacity:.25;filter:grayscale(1)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:600}
+.chip.on{border-color:var(--accent);background:var(--accentSoft)}
+.evidence{margin:4px 0 12px}
+.evidence .chip{cursor:pointer}
+.placehead{display:flex;align-items:center;gap:10px}
+.placehead .ico{font-size:26px}
+.placehead h3{font-size:19px}
+.linechip{font:700 11px/1 var(--mono);padding:3px 7px;border-radius:6px;color:#fff;margin-left:auto}
+.linechip.R{background:var(--red)} .linechip.B{background:var(--blue)} .linechip.W{background:#4aa3c7}
+.rule{font-size:13.5px;color:var(--muted);margin:8px 0 12px}
+.log{list-style:none;margin:8px 0 0;padding:0;font-size:13.5px}
+.log li{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:5px 6px;border-radius:8px}
+.log li .t{font:600 12.5px/1.6 var(--mono);color:var(--muted)}
+.log li.bad .x{color:var(--bad);font-weight:600}
+.log li.new,.log li.moved{background:var(--hl)}
+.log li.new .x::after{content:"unusual";margin-left:8px;font:700 10px/1 var(--mono);text-transform:uppercase;color:var(--hlInk);letter-spacing:.06em}
+.log li .us{display:block;font:600 11.5px/1.3 var(--mono);color:var(--hlInk)}
+.log li.missing{color:var(--missing)}
+.log li.missing .x{text-decoration:line-through}
+.log li.missing .x::after{content:"usual — didn't happen";margin-left:8px;font:700 10px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;text-decoration:none;display:inline-block}
+.log.usual li .x{color:var(--muted)}
+.subhead{font:700 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:14px 0 4px}
+.spark{display:grid;grid-template-columns:repeat(25,1fr);gap:2px;align-items:end;height:54px;margin:6px 0 2px}
+.spark span{background:#4aa3c7;border-radius:2px 2px 0 0;min-height:2px;position:relative}
+.spark span.u{background:transparent;border:1px dashed var(--muted);border-bottom:0;position:absolute;left:0;right:0;bottom:0}
+.spark .col{position:relative;height:100%;display:flex;align-items:flex-end}
+.spark .col .v{width:100%;background:#4aa3c7;border-radius:2px 2px 0 0}
+.spark .col .uv{position:absolute;left:0;right:0;border-top:2px dotted var(--ink);opacity:.45}
+.spark .col.spill .v{background:var(--bad)}
+.legend{font-size:11.5px;color:var(--muted)}
+.suspects .grp{display:grid;grid-template-columns:118px 1fr;gap:6px 10px;align-items:start;padding:6px 0;border-top:1px dashed var(--line)}
+.suspects .grp:first-of-type{border-top:0}
+.suspects .gname{font-size:13px;font-weight:650;padding-top:4px}
+.sus{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:4px 8px;font-size:12.5px;font-weight:600}
+.sus.struck{text-decoration:line-through;opacity:.4}
+.sus.pick{background:var(--accent);border-color:var(--accent);color:var(--accentInk)}
+.sus.wrong{border-color:var(--bad);color:var(--bad);text-decoration:line-through}
+.manual ul{padding-left:18px;margin:8px 0;font-size:13.5px}
+.manual li{margin:4px 0}
+details summary{cursor:pointer;font-family:var(--display);font-weight:600;font-size:17px}
+.places-strip{display:flex;flex-wrap:wrap;gap:6px;padding:8px 2px 2px}
+.places-strip .chip{white-space:nowrap;cursor:pointer}
+.places-strip .chip.known{border-color:var(--accent)}
+dialog{border:0;border-radius:20px;padding:0;max-width:min(560px,calc(100vw - 32px));width:100%;background:var(--panel);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(20,15,10,.45)}
+.dlg{padding:22px}
+.dlg h2{font-size:24px;margin-bottom:6px}
+.dlg .row{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.steps{margin:12px 0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:8px;margin:10px 0}
+.steps li::before{content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accentInk);display:grid;place-items:center;font-weight:700}
+.picked{min-height:44px;margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--panel2);font-weight:600}
+.feedback{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--hl);color:var(--hlInk);font-size:14px}
+.story{list-style:none;margin:10px 0;padding:0;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.story li{display:grid;grid-template-columns:46px 92px 1fr;gap:8px;padding:6px 10px;font-size:13.5px;border-top:1px solid var(--line)}
+.story li:first-child{border-top:0}
+.story li .t{font:600 12.5px/1.5 var(--mono);color:var(--muted)}
+.story li .p{font-size:12px;color:var(--muted);font-weight:600}
+.story li.root{background:var(--accentSoft)}
+.story li.head{background:var(--hl)}
+.story li .why{display:block;color:var(--muted);font-size:12.5px}
+.funnel{display:flex;align-items:flex-end;gap:6px;margin:26px 0 6px;height:70px}
+.funnel div{flex:1;background:var(--accent);border-radius:6px 6px 0 0;position:relative;min-height:4px;opacity:.85}
+.funnel div span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font:700 12px/1 var(--mono);color:var(--ink)}
+.funnel-l{display:flex;gap:6px;font-size:11px;color:var(--muted);text-align:center}
+.funnel-l span{flex:1}
+.score{font:600 22px/1.2 var(--display);margin:8px 0}
+.make .opt{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:12px;margin:6px 0;background:var(--panel2)}
+.make .opt.bad{opacity:.55}
+.make .opt small{display:block;color:var(--muted)}
+.linkbox{display:flex;gap:8px;margin-top:10px}
+.linkbox input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--panel2);color:var(--ink);font:13px var(--mono)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:200;max-width:calc(100vw - 32px)}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.done-banner{margin:4px 0 12px;padding:10px 12px;border-radius:12px;font-weight:650}
+.done-banner.win{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.done-banner.lose{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+@media (max-width:1060px){main{grid-template-columns:minmax(0,1fr)}.stage{position:static}}
+@media (max-width:640px){
+  .top{padding:10px 14px;gap:10px}
+  .brand h1{font-size:21px}
+  .tabs{order:3;width:100%;justify-content:space-between}
+  .tab{flex:1;padding:7px 6px;font-size:13px}
+  main{padding:0 12px 24px;gap:12px}
+  .stage{padding:8px}
+  #map{min-width:640px}
+  .places-strip{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+  .tick .lab{font-size:9px}
+  .tick:not(.q) .lab{display:none}
+  .suspects .grp{grid-template-columns:1fr}
+  .story li{grid-template-columns:42px 1fr}
+  .story li .p{display:none}
+  .bigclock{font-size:24px;min-width:64px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="18" fill="#b65d1c"/>
+      <circle cx="20" cy="20" r="13" fill="#fff6e8"/>
+      <path d="M20 11v9l6 4" stroke="#2b2520" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <path d="M7 12a15 15 0 0 1 9-6" stroke="#fff6e8" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M4.5 7.5 7 13l5.5-2" stroke="#fff6e8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div><h1>Undo History</h1><p>Tinkerton · this morning, 6:00–8:00</p></div>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Mode"></nav>
+  <button class="iconbtn" id="helpBtn" aria-label="How to play">?</button>
+</header>
+
+<main>
+  <section class="stage" aria-label="Tinkerton">
+    <div class="stagehead">
+      <div class="bigclock" id="bigClock">8:00</div>
+      <div class="viewnote" id="viewNote"></div>
+      <div class="seg" id="viewSeg"></div>
+    </div>
+    <div class="mapwrap"><div class="mapscroll"><svg id="map" viewBox="0 0 1000 600" role="img" aria-label="Map of Tinkerton"></svg></div></div>
+    <div class="places-strip" id="placeStrip" aria-label="Places"></div>
+    <div class="timeline">
+      <button class="tl-btn" id="prevT" aria-label="5 minutes earlier">◀</button>
+      <div class="ticks" id="ticks" role="group" aria-label="Time of morning"></div>
+      <button class="tl-btn" id="nextT" aria-label="5 minutes later">▶</button>
+      <button class="tl-btn" id="playT" aria-label="Play the morning">Play</button>
+    </div>
+    <div class="photobar" id="photoBar"></div>
+  </section>
+  <aside id="side"></aside>
+</main>
+
+<dialog id="help"><div class="dlg">
+  <h2>Undo History</h2>
+  <p>Before dawn, someone changed <b>one setting</b> in Tinkerton. They changed it back after 8:00, so all that's left is what happened.</p>
+  <ol class="steps">
+    <li><span><b>Read the headline.</b> It's the one thing everybody noticed this morning.</span></li>
+    <li><span><b>Spend clues.</b> 🔍 Read one place's <b>logbook</b> to see everything that happened there all morning. Or 📷 <b>rewind</b> the whole town to one moment for a photo, which shows only what you could see from the street.</span></li>
+    <li><span><b>Name the change.</b> Every suspect is a timer moved by 15 minutes, a switch, or a valve. Fewer clues makes you a better detective. A wrong accusation costs one of your 3 tries.</span></li>
+  </ol>
+  <p class="lede">Tip: switch to <b>Usual morning</b> any time, for free, to see how Tinkerton normally runs. The town manual explains how everything is connected.</p>
+  <div class="row"><button class="btn primary" id="helpClose">Start investigating</button></div>
+</div></dialog>
+
+<dialog id="accuseDlg"><div class="dlg">
+  <h2>Name the change</h2>
+  <p class="lede">Which one setting was changed this morning?</p>
+  <div id="accuseList" class="suspects"></div>
+  <div class="picked" id="accusePicked">Pick a suspect.</div>
+  <div id="accuseFeedback"></div>
+  <div class="row"><button class="btn ghost" id="accuseCancel">Keep investigating</button><button class="btn primary" id="accuseGo" disabled>Accuse</button></div>
+</div></dialog>
+
+<dialog id="resultDlg"><div class="dlg" id="resultBody"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+// ===================== ENGINE · one morning in Tinkerton, 6:00 → 8:00, 5-minute ticks =====================
+const TICKS = 24, T1 = TICKS + 1;
+function clock(t) { const m = 360 + 5 * t; return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0"); }
+
+const LINES = { R: { name: "Red line", cap: 2 }, B: { name: "Blue line", cap: 2 } };
+// on/off are ticks; a machine runs for on <= t < off
+const MACHINES = {
+  lamps:      { name: "Street lamps",   place: "street",   line: "R", on: 0,  off: 4,  on_: "switched on",  off_: "switched off" },
+  oven:       { name: "Bakery oven",    place: "bakery",   line: "R", on: 4,  off: 12, on_: "turned on",    off_: "turned off" },
+  signal:     { name: "Traffic signal", place: "crossing", line: "R", on: 0,  off: 25, fixed: true },
+  heater:     { name: "School heater",  place: "school",   line: "R", on: 14, off: 24, on_: "turned on",    off_: "turned off" },
+  pump:       { name: "Water pump",     place: "tower",    line: "B", on: 4,  off: 12, on_: "started",      off_: "stopped" },
+  coffee:     { name: "Coffee machine", place: "cafe",     line: "B", on: 11, off: 18, on_: "switched on",  off_: "switched off" },
+  bridge:     { name: "Drawbridge",     place: "bridge",   line: "B", on: 13, off: 17, on_: "raised",       off_: "lowered" },
+  sprinklers: { name: "Sprinklers",     place: "garden",   line: null, on: 12, off: 16, on_: "started",     off_: "stopped" },
+};
+const RULES = {
+  tankStart: 2, tankCap: 8,
+  showers: [6, 10],        // homes draw water 6:30–6:50
+  milkman: [1, 3],         // walks Main Street 6:05–6:15
+  bread: [8, 9],           // ticks of heat for good bread (40–45 min)
+  shopOpens: 12,           // 7:00
+  driverAtCafe: 13,        // 7:05
+  driverGivesUp: 18,       // 7:30
+  walkToDepot: 2,          // 10 min
+  tramDep: 15,             // 7:15 timetable
+  kidsStop: [16, 18],      // kids wait at the bakery stop 7:20–7:30
+  kidsWalk: 22,            // walkers reach school 7:50
+  bell: 19,                // 7:35
+  train: 22,               // 7:50
+  bargeArrives: 13,        // 7:05
+  heatNeeded: 3,           // 15 min of heating before the bell
+  sprinkleMin: 3, sprinkleMax: 5,
+};
+const PLACES = ["power", "street", "bakery", "cafe", "tower", "garden", "crossing", "bridge", "school", "station", "tram"];
+
+function buildCandidates() {
+  const C = [];
+  for (const id in MACHINES) {
+    const m = MACHINES[id];
+    if (m.fixed) continue;
+    for (const [k, d] of [["on", -3], ["on", 3], ["off", -3], ["off", 3]]) {
+      const on = k === "on" ? m.on + d : m.on, off = k === "off" ? m.off + d : m.off;
+      if (on < 0 || off > TICKS || off <= on) continue;
+      C.push({ id: id + ":" + k + (d < 0 ? "-" : "+"), m: id, k, d });
+    }
+  }
+  C.push({ id: "tram:dep-", m: "tram", k: "dep", d: -3 }, { id: "tram:dep+", m: "tram", k: "dep", d: 3 });
+  C.push({ id: "junction", m: "junction", k: "flip" }, { id: "valve", m: "valve", k: "close" });
+  return C;
+}
+
+function simulate(ch) {
+  const M = {};
+  for (const id in MACHINES) M[id] = Object.assign({}, MACHINES[id]);
+  let tramDep = RULES.tramDep, valveClosed = false;
+  if (ch) {
+    if (ch.k === "on" || ch.k === "off") M[ch.m][ch.k] += ch.d;
+    else if (ch.k === "dep") tramDep += ch.d;
+    else if (ch.k === "flip") M.heater.line = "B";
+    else if (ch.k === "close") valveClosed = true;
+  }
+  const sched = (id, t) => M[id].on <= t && t < M[id].off;
+  const blown = { R: -1, B: -1 }, overload = { R: [], B: [] }, live = { R: [], B: [] }, run = {};
+  for (const id in M) run[id] = [];
+  for (let t = 0; t < T1; t++) {
+    for (const L in LINES) {
+      const on = Object.keys(M).filter(id => M[id].line === L && sched(id, t));
+      if (blown[L] < 0 && on.length > LINES[L].cap) { blown[L] = t; overload[L] = on; }
+      live[L][t] = blown[L] < 0;
+    }
+    for (const id in M) run[id][t] = sched(id, t) && (!M[id].line || live[M[id].line][t]);
+  }
+  const inc = [], add = (type, t, place) => inc.push({ type, t, place });
+
+  // Street: lamps + milkman
+  let tripped = -1;
+  for (let t = RULES.milkman[0]; t <= RULES.milkman[1]; t++) if (!run.lamps[t]) { tripped = t; break; }
+  if (tripped >= 0) add("milk", tripped, "street");
+
+  // Water
+  let lvl = RULES.tankStart, watered = 0, overflowAt = -1, wiltAt = -1, drownAt = -1, showerDry = -1;
+  const level = [], spill = [], spr = [], showers = [], plants = [];
+  for (let t = 0; t < T1; t++) {
+    spill[t] = false;
+    if (run.pump[t]) { lvl++; if (lvl > RULES.tankCap) { lvl = RULES.tankCap; spill[t] = true; if (overflowAt < 0) overflowAt = t; } }
+    if (t >= RULES.showers[0] && t < RULES.showers[1]) { if (lvl > 0) { lvl--; showers[t] = "on"; } else { showers[t] = "dry"; if (showerDry < 0) showerDry = t; } }
+    else showers[t] = "off";
+    if (run.sprinklers[t]) {
+      if (!valveClosed && lvl > 0) { lvl--; watered++; spr[t] = "on"; } else { spr[t] = "dry"; if (wiltAt < 0) wiltAt = t; }
+      if (watered > RULES.sprinkleMax && drownAt < 0) drownAt = t;
+    } else spr[t] = "off";
+    if (t === M.sprinklers.off && watered < RULES.sprinkleMin && wiltAt < 0) wiltAt = t;
+    level[t] = lvl;
+    plants[t] = wiltAt >= 0 && t >= wiltAt ? "wilted" : drownAt >= 0 && t >= drownAt ? "drowned" : "fine";
+  }
+  if (overflowAt >= 0) add("flood", overflowAt, "tower");
+  if (showerDry >= 0) add("showers", showerDry, "homes");
+  if (wiltAt >= 0) add("wilt", wiltAt, "garden");
+  if (drownAt >= 0) add("drown", drownAt, "garden");
+
+  // Bakery
+  let heat = 0, result = null; const bread = [];
+  for (let t = 0; t < T1; t++) {
+    if (t >= M.oven.off && !result) result = heat === 0 ? "cold" : tripped >= 0 ? "flat" : heat < RULES.bread[0] ? "raw" : heat > RULES.bread[1] ? "burnt" : "fresh";
+    if (run.oven[t]) heat++;
+    bread[t] = result || (heat === 0 ? "dough" : run.oven[t] ? "baking" : "half-baked");
+  }
+  if (bread[RULES.shopOpens] !== "fresh") add("bread", RULES.shopOpens, "bakery");
+
+  // Café + driver (water runs before the tram: a flooded square slows it)
+  let coffeeAt = -1;
+  for (let t = RULES.driverAtCafe; t <= RULES.driverGivesUp; t++) if (run.coffee[t]) { coffeeAt = t; break; }
+  const leave = coffeeAt >= 0 ? coffeeAt : RULES.driverGivesUp, atDepot = leave + RULES.walkToDepot, dep = Math.max(tramDep, atDepot);
+
+  // Drawbridge position (a dead bridge stays where it was)
+  const up = [];
+  for (let t = 0; t < T1; t++) up[t] = live[M.bridge.line][t] ? sched("bridge", t) : (t > 0 ? up[t - 1] : false);
+  let passT = -1;
+  for (let t = RULES.bargeArrives + 1; t < T1; t++) if (up[t] && up[t - 1]) { passT = t; break; }
+  if (passT < 0) add("barge_stuck", TICKS, "bridge");
+  else if (passT > RULES.bargeArrives + 1) add("barge_late", passT + 1, "bridge");
+
+  // Tram: depot(0) crossing(1) bakery stop(2) bridge(3) school(4) station(5)
+  const tramPos = [], tramSt = [];
+  let p = 0, cw = 0, bakeryAt = -1, schoolAt = -1, stationAt = -1;
+  for (let t = 0; t < T1; t++) {
+    if (t <= dep) { tramPos[t] = 0; tramSt[t] = t < tramDep ? "parked" : t < atDepot ? "no driver" : "departing"; continue; }
+    let st = "moving";
+    if (p === 0) p = 1;
+    else if (p === 1) { const flooded = overflowAt >= 0 && t >= overflowAt; if ((run.signal[t] && !flooded) || cw >= 2) p = 2; else { cw++; st = flooded && run.signal[t] ? "flooded" : "signal out"; } }
+    else if (p === 2) p = 3;
+    else if (p === 3) { if (!up[t]) p = 4; else st = "bridge up"; }
+    else if (p === 4) p = 5;
+    if (p === 2 && bakeryAt < 0) bakeryAt = t;
+    if (p === 4 && schoolAt < 0) schoolAt = t;
+    if (p === 5 && stationAt < 0) stationAt = t;
+    tramPos[t] = p; tramSt[t] = p === 5 ? "arrived" : st;
+  }
+  const kidsBoard = bakeryAt >= 0 && bakeryAt <= RULES.kidsStop[1];
+  const kidsAt = kidsBoard ? schoolAt : RULES.kidsWalk;     // -1 = never
+  if (kidsBoard && schoolAt < 0) add("stranded", TICKS, "school");
+  else if (kidsAt > RULES.bell) add("late", kidsAt, "school");
+  if (stationAt < 0 || stationAt > RULES.train) add("missed", RULES.train, "station");
+
+
+  // School
+  let heated = 0; const temp = [];
+  for (let t = 0; t < T1; t++) { temp[t] = heated >= RULES.heatNeeded ? "warm" : "cold"; if (run.heater[t]) heated++; }
+  if (temp[RULES.bell] === "cold") add("cold", RULES.bell, "school");
+
+  // What anyone standing there would see, tick by tick
+  const V = {}; for (const pl of PLACES) V[pl] = [];
+  const pw = (id, t) => live[M[id].line][t] ? 1 : 0;
+  for (let t = 0; t < T1; t++) {
+    V.power[t] = { R: live.R[t] ? 1 : 0, B: live.B[t] ? 1 : 0 };
+    V.street[t] = { pw: pw("lamps", t), lamps: run.lamps[t] ? 1 : 0,
+      milk: tripped >= 0 && t >= tripped ? "spilled" : (t >= RULES.milkman[0] && t <= RULES.milkman[1] ? "walking" : "") };
+    V.bakery[t] = { pw: pw("oven", t), oven: run.oven[t] ? 1 : 0, milk: t < RULES.milkman[1] ? "" : tripped >= 0 ? "none" : "ok", bread: bread[t], shop: t < RULES.shopOpens ? "closed" : bread[t] === "fresh" ? "open" : "nobread" };
+    V.cafe[t] = { pw: pw("coffee", t), machine: run.coffee[t] ? 1 : 0,
+      driver: t < RULES.driverAtCafe || t > leave ? "" : t < leave ? "waiting" : coffeeAt >= 0 ? "served" : "gaveup" };
+    V.tower[t] = { pw: pw("pump", t), pump: run.pump[t] ? 1 : 0, level: level[t], spill: spill[t] ? 1 : 0, square: overflowAt >= 0 && t >= overflowAt ? "flooded" : "dry" };
+    V.garden[t] = { spr: spr[t], plants: plants[t] };
+    V.crossing[t] = { pw: pw("signal", t), signal: run.signal[t] ? 1 : 0, tram: tramPos[t] === 1 ? tramSt[t] : "" };
+    V.bridge[t] = { pw: pw("bridge", t), up: up[t] ? 1 : 0,
+      barge: t < RULES.bargeArrives ? "coming" : passT >= 0 && t > passT ? "gone" : up[t] ? "passing" : "waiting",
+      tram: tramPos[t] === 3 ? tramSt[t] : "" };
+    V.school[t] = { pw: pw("heater", t), heater: run.heater[t] ? 1 : 0, temp: temp[t], kids: kidsAt >= 0 && t >= kidsAt ? 1 : 0 };
+    V.station[t] = { train: t < RULES.train ? "waiting" : "gone",
+      commuters: stationAt >= 0 && t >= stationAt ? (t >= RULES.train && stationAt <= RULES.train ? "aboard" : "platform") : (t >= RULES.train ? "missed" : "") };
+    V.tram[t] = { pos: tramPos[t], st: tramSt[t], kids: kidsBoard && bakeryAt >= 0 && t >= bakeryAt && (schoolAt < 0 || t < schoolAt) ? 1 : 0 };
+  }
+  const K = {}, PK = {};
+  for (const pl of PLACES) { K[pl] = V[pl].map(v => JSON.stringify(v)); PK[pl] = V[pl].map(v => JSON.stringify(photoOf(pl, v))); }
+  return { ch, M, run, live, blown, overload, V, K, PK, inc, dep, leave, coffeeAt, tripped, kidsAt, kidsBoard, schoolAt, stationAt, passT, level, up };
+}
+
+// ---------- evidence + fairness ----------
+const PROBES = [...PLACES.map(pl => ({ kind: "row", pl })), ...Array.from({ length: T1 }, (_, t) => ({ kind: "col", t }))];
+// A rewind is a photo of the whole town: only what you could see from the street, never what is inside a log.
+function photoOf(pl, v) {
+  switch (pl) {
+    case "power": return {};
+    case "street": return { lamps: v.lamps, milk: v.milk };
+    case "bakery": return { lit: v.pw, smoke: v.oven, shop: v.shop };
+    case "cafe": return { lit: v.pw, steam: v.machine, driver: v.driver };
+    case "tower": return { pump: v.pump, spill: v.spill, square: v.square };
+    case "garden": return { spr: v.spr, plants: v.plants };
+    case "crossing": return { signal: v.signal, tram: v.tram ? 1 : 0 };
+    case "bridge": return { up: v.up, barge: v.barge, tram: v.tram ? 1 : 0 };
+    case "school": return { lit: v.pw, kids: v.kids };
+    case "station": return { train: v.train, commuters: v.commuters };
+    case "tram": return { pos: v.pos };
+  }
+}
+function probeSig(sim, pr) { return pr.kind === "row" ? sim.K[pr.pl].join("|") : PLACES.map(pl => sim.PK[pl][pr.t]).join("|"); }
+function incKey(i) { return i.type; }
+// ===================== UI =====================
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("uh:" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("uh:" + k, JSON.stringify(v)); } catch (e) {} },
+};
+const CLUES = 6, TRIES = 3;
+
+const PL = {
+  power:    { name: "Power station", ico: "⚡", box: [34, 44, 128, 96], line: null,
+    rule: "Two lines leave here, Red and Blue. Each fuse can carry 2 running machines. If a 3rd starts, the fuse blows, and that line stays dead for the rest of the morning." },
+  street:   { name: "Main Street", ico: "🏮", box: [190, 214, 290, 86], line: "R",
+    rule: "The lamps light the milkman's round, 6:05–6:15. If he walks in the dark, he trips. He delivers the bakery's milk at 6:15." },
+  bakery:   { name: "Bakery", ico: "🍞", box: [462, 184, 120, 116], line: "R",
+    rule: "Bread needs the milk delivery and 40–45 minutes in the oven. Less is raw, more is burnt. The shop opens at 7:00." },
+  cafe:     { name: "Café", ico: "☕", box: [26, 200, 134, 100], line: "B",
+    rule: "The tram driver drops in at 7:05 and won't drive without coffee. He waits until 7:30 at most, then walks 10 minutes to the depot." },
+  tower:    { name: "Water tower", ico: "💧", box: [166, 462, 84, 116], line: "B",
+    rule: "The pump adds 1 bucket every 5 minutes. Showers (6:30–6:50) and the sprinklers each take 1. The tank holds 8. Any more spills out and floods the square." },
+  garden:   { name: "Greenhouse", ico: "🌱", box: [384, 494, 120, 88], line: null,
+    rule: "Plants need water every 5 minutes the sprinklers run. A dry spell, or under 15 minutes in total, wilts them. Over 25 minutes floods the greenhouse." },
+  crossing: { name: "Square", ico: "🚦", box: [206, 344, 160, 124], line: "R",
+    rule: "If the traffic signal is dark, or the square is flooded, the tram waits an extra 10 minutes here." },
+  bridge:   { name: "Drawbridge", ico: "🌉", box: [598, 372, 128, 96], line: "B",
+    rule: "The barge arrives at 7:05 and needs the bridge up for 10 minutes. The tram can't cross while it's up. A bridge that loses power stays exactly where it is." },
+  school:   { name: "School", ico: "🏫", box: [770, 178, 150, 128], line: "R",
+    rule: "The classroom needs 15 minutes of heating before the 7:35 bell. Kids come by tram. If it hasn't reached their stop by 7:30, they walk and arrive at 7:50." },
+  station:  { name: "Station", ico: "🚆", box: [856, 322, 142, 190], line: null,
+    rule: "The 7:50 train leaves on time, with or without the commuters on the tram." },
+  tram:     { name: "Tram", ico: "🚋", box: null, line: null,
+    rule: "Leaves the depot at 7:15, as soon as its driver is there. Then Square → Bakery stop (kids get on) → Drawbridge → School → Station, 5 minutes per stop." },
+};
+const HEADS = {
+  milk:        { ico: "🥛", title: "Spilt Milk",            text: "The milkman tripped in the dark and spilled the milk.", re: /Milkman trips/ },
+  bread:       { ico: "🍞", title: "No Bread Today",        text: "The bakery had no bread to sell.", re: /no bread to sell/ },
+  late:        { ico: "🎒", title: "The Late Bell",         text: "The kids were late for school.", re: /late!/ },
+  cold:        { ico: "🥶", title: "The Cold Classroom",    text: "The classroom was freezing at the bell.", re: /freezing/ },
+  wilt:        { ico: "🥀", title: "The Wilted Greenhouse", text: "The greenhouse plants wilted.", re: /Plants wilt/ },
+  drown:       { ico: "🌊", title: "Too Much Water",        text: "The greenhouse flooded.", re: /Greenhouse floods/ },
+  flood:       { ico: "💦", title: "Splash Square",         text: "Water spilled over the tower and flooded the square.", re: /overflowing/ },
+  barge_stuck: { ico: "⛵", title: "The Stuck Barge",       text: "The barge never got past the drawbridge.", re: /Barge still stuck/ },
+  barge_late:  { ico: "⛵", title: "The Late Barge",        text: "The barge got through the drawbridge late.", re: /Barge is through/ },
+  missed:      { ico: "🚆", title: "The Missed Train",      text: "The commuters missed the 7:50 train.", re: /missed it|already gone/ },
+  stranded:    { ico: "🚋", title: "Stranded",              text: "The kids never made it to school.", re: /never arrived/ },
+  showers:     { ico: "🚿", title: "Cold Showers",          text: "The showers ran dry.", re: /Showers run dry/ },
+};
+const HTYPES = Object.keys(HEADS);
+const SHORT = { lamps: ["on", "off"], oven: ["on", "off"], heater: ["on", "off"], pump: ["starts", "stops"], coffee: ["on", "off"], bridge: ["up", "down"], sprinklers: ["start", "stop"] };
+const GROUPS = [["lamps", "Street lamps"], ["oven", "Bakery oven"], ["heater", "School heater"], ["pump", "Water pump"], ["coffee", "Coffee machine"],
+  ["bridge", "Drawbridge"], ["sprinklers", "Sprinklers"], ["tram", "Tram timetable"], ["junction", "Junction box"], ["valve", "Greenhouse valve"]];
+
+function chipText(c) {
+  if (c.m === "junction") return "school → Blue";
+  if (c.m === "valve") return "closed";
+  if (c.m === "tram") return "departs " + (c.d < 0 ? "earlier" : "later");
+  return SHORT[c.m][c.k === "on" ? 0 : 1] + " " + (c.d < 0 ? "earlier" : "later");
+}
+function changeText(c) {
+  if (c.m === "junction") return "The junction box was switched, so the school ran on the Blue line instead of the Red";
+  if (c.m === "valve") return "The greenhouse valve was closed";
+  if (c.m === "tram") return `The tram timetable was set 15 min ${c.d < 0 ? "earlier" : "later"} (${clock(RULES.tramDep + c.d)} instead of ${clock(RULES.tramDep)})`;
+  const m = MACHINES[c.m], from = m[c.k], verb = c.k === "on" ? m.on_ : m.off_;
+  return `${m.name} ${verb} 15 min ${c.d < 0 ? "earlier" : "later"} (${clock(from + c.d)} instead of ${clock(from)})`;
+}
+const listNames = ids => { const n = ids.map(id => MACHINES[id].name); return n.length < 2 ? n.join("") : n.slice(0, -1).join(", ") + " and " + n[n.length - 1]; };
+
+// ---------- precompute every possible morning ----------
+const CANDS = buildCandidates(), NC = CANDS.length, SIMS = CANDS.map(simulate), BASE = simulate(null);
+const SIGS = SIMS.map(s => PROBES.map(pr => probeSig(s, pr)));
+const FULL = SIMS.map(s => PLACES.map(pl => s.K[pl].join("|")).join("#"));
+const HEADSET = {};
+SIMS.forEach((s, i) => s.inc.forEach(h => { const a = HEADSET[h.type] || (HEADSET[h.type] = []); if (!a.includes(i)) a.push(i); }));
+const probeIdx = id => id.startsWith("row:") ? PLACES.indexOf(id.slice(4)) : PLACES.length + +id.slice(4);
+function probeLabel(id, long) {
+  if (id.startsWith("row:")) { const p = PL[id.slice(4)]; return long ? `the ${p.name} logbook` : `🔍 ${p.name}`; }
+  return long ? `your ${clock(+id.slice(4))} photo` : `📷 ${clock(+id.slice(4))}`;
+}
+const DMEMO = new Map();
+function depth(set) {           // fewest clues a perfect detective needs, whatever the truth (minimax)
+  if (set.length <= 1) return 0;
+  const key = set.join(","); if (DMEMO.has(key)) return DMEMO.get(key);
+  let best = 99;
+  for (let p = 0; p < PROBES.length; p++) {
+    const parts = new Map();
+    for (const j of set) { const k = SIGS[j][p]; if (!parts.has(k)) parts.set(k, []); parts.get(k).push(j); }
+    if (parts.size === 1) continue;
+    let worst = 0;
+    for (const b of parts.values()) { worst = Math.max(worst, depth(b)); if (worst >= best - 1) break; }
+    best = Math.min(best, 1 + worst);
+  }
+  DMEMO.set(key, best); return best;
+}
+function caseInfo(ci, type) {
+  const set = HEADSET[type] || [];
+  if (!set.includes(ci)) return { ok: false, reason: "That change doesn't cause this." };
+  const twin = CANDS.findIndex((c, j) => j !== ci && FULL[j] === FULL[ci]);
+  if (twin >= 0) return { ok: false, n: set.length, reason: "Unfair: “" + changeText(CANDS[twin]) + "” leaves exactly the same evidence." };
+  if (set.length < 2) return { ok: false, n: 1, reason: "Gives it away: nothing else causes this." };
+  return { ok: true, n: set.length, par: depth(set) };
+}
+const VALID = [];
+CANDS.forEach((c, i) => SIMS[i].inc.forEach(h => { if (!VALID.some(v => v.ci === i && v.type === h.type)) { const inf = caseInfo(i, h.type); if (inf.ok) VALID.push(Object.assign({ ci: i, type: h.type }, inf)); } }));
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const CURATED = [["lamps:off-", "bread"], ["coffee:on+", "late"], ["lamps:off+", "cold"], ["pump:off-", "wilt"], ["junction", "missed"], ["pump:on-", "late"],
+  ["pump:off+", "barge_stuck"], ["heater:on-", "bread"], ["bridge:off+", "late"], ["oven:on-", "milk"], ["tram:dep+", "missed"], ["oven:off+", "cold"],
+  ["valve", "wilt"], ["bridge:on-", "late"], ["lamps:on+", "bread"], ["heater:on+", "cold"], ["sprinklers:off-", "wilt"], ["bridge:off-", "barge_stuck"]];
+const DAILY = (() => {
+  const list = [];
+  for (const [id, type] of CURATED) { const ci = CANDS.findIndex(c => c.id === id), v = VALID.find(o => o.ci === ci && o.type === type); if (v && !list.includes(v)) list.push(v); }
+  const rest = VALID.filter(v => !list.includes(v)), rnd = mulberry(20261127);
+  for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  return list.concat(rest);
+})();
+const EPOCH = new Date(2026, 10, 27);
+function dayIndex(d = new Date()) { return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / 864e5); }
+const CODE_MUL = 7919, CODE_ADD = 1237, CODE_MOD = 46656;
+function encodeCase(ci, type) { const n = ci * 16 + HTYPES.indexOf(type); return ((n * CODE_MUL + CODE_ADD) % CODE_MOD).toString(36).padStart(3, "0").toUpperCase(); }
+function decodeCase(code) {
+  const v = parseInt(String(code || "").toLowerCase(), 36);
+  if (!(v >= 0 && v < CODE_MOD)) return null;
+  let inv = 1; while ((CODE_MUL * inv) % CODE_MOD !== 1) inv++;
+  const n = ((((v - CODE_ADD) % CODE_MOD) + CODE_MOD) % CODE_MOD) * inv % CODE_MOD, ci = Math.floor(n / 16), type = HTYPES[n % 16];
+  if (ci >= NC || !type || !caseInfo(ci, type).ok) return null;
+  return { ci, type };
+}
+
+// ---------- logbooks: what each place recorded, as sentences ----------
+const BREAD_TXT = { "half-baked": ["Oven went cold: bread stuck half-baked", "bad"], fresh: ["Bread out, perfect"], raw: ["Bread out, raw in the middle", "bad"],
+  burnt: ["Bread out, burnt", "bad"], flat: ["Bread out, flat (no milk in the dough)", "bad"], cold: ["Oven never got hot: the dough is ruined", "bad"] };
+function rowEvents(sim, pl) {
+  const V = sim.V[pl], ev = [], add = (t, text, tone) => ev.push({ t, text, tone: tone || "" });
+  for (let t = 0; t < T1; t++) {
+    const b = V[t], a = t ? V[t - 1] : null, cut = a && a.pw === 1 && b.pw === 0;
+    switch (pl) {
+      case "power":
+        if (!a) add(t, "Red and Blue lines both live");
+        else { if (a.R && !b.R) add(t, "Red fuse blew", "bad"); if (a.B && !b.B) add(t, "Blue fuse blew", "bad"); }
+        break;
+      case "street":
+        if (!a) add(t, b.lamps ? "Lamps on" : "Street dark: lamps off", b.lamps ? "" : "bad");
+        else {
+          if (cut) add(t, "Power cut", "bad");
+          if (!a.lamps && b.lamps) add(t, "Lamps on");
+          if (a.lamps && !b.lamps && !cut) add(t, "Lamps off");
+          if (a.milk !== b.milk) {
+            if (b.milk === "walking") add(t, "Milkman starts his round");
+            else if (b.milk === "spilled") add(t, "Milkman trips in the dark: milk everywhere!", "bad");
+            else if (a.milk === "walking") add(t, "Milkman heads home");
+          }
+        }
+        break;
+      case "bakery":
+        if (!a) add(t, "Dough waiting, shop closed");
+        else {
+          if (cut) add(t, "Power cut", "bad");
+          if (!a.oven && b.oven) add(t, "Oven on");
+          if (a.oven && !b.oven && !cut) add(t, "Oven off");
+          if (a.milk !== b.milk) add(t, b.milk === "ok" ? "Milk delivered" : "No milk delivered!", b.milk === "ok" ? "" : "bad");
+          if (a.bread !== b.bread && BREAD_TXT[b.bread]) add(t, BREAD_TXT[b.bread][0], BREAD_TXT[b.bread][1]);
+          if (a.shop !== b.shop) add(t, b.shop === "open" ? "Shop opens with fresh bread" : "Shop opens: no bread to sell!", b.shop === "open" ? "" : "bad");
+        }
+        break;
+      case "cafe":
+        if (a) {
+          if (cut) add(t, "Power cut", "bad");
+          if (!a.machine && b.machine) add(t, "Coffee machine on");
+          if (a.machine && !b.machine && !cut) add(t, "Coffee machine off");
+          if (a.driver !== b.driver) {
+            if (!a.driver && b.driver === "waiting") add(t, "Tram driver arrives: no coffee yet, so he waits", "bad");
+            else if (!a.driver && b.driver === "served") add(t, "Tram driver arrives and gets his coffee");
+            else if (b.driver === "served") add(t, "Tram driver finally gets his coffee");
+            else if (b.driver === "gaveup") add(t, "Tram driver gives up on coffee and stomps off", "bad");
+            else if (!b.driver) add(t, "Tram driver leaves for the depot");
+          }
+        }
+        break;
+      case "tower":
+        if (!a) add(t, `Tank holds ${b.level} of 8 buckets`);
+        else {
+          if (cut) add(t, "Power cut", "bad");
+          if (!a.pump && b.pump) add(t, "Pump starts");
+          if (a.pump && !b.pump && !cut) add(t, "Pump stops");
+          if (!a.spill && b.spill) add(t, "Tank overflowing!", "bad");
+          if (a.square !== b.square) add(t, "Water floods the square", "bad");
+        }
+        break;
+      case "garden":
+        if (a) {
+          if (a.spr !== b.spr) {
+            if (b.spr === "on") add(t, "Sprinklers on");
+            else if (b.spr === "dry") add(t, "Sprinklers sputter: no water!", "bad");
+            else add(t, "Sprinklers off");
+          }
+          if (a.plants !== b.plants) add(t, b.plants === "wilted" ? "Plants wilt" : "Greenhouse floods: plants drowning", "bad");
+        }
+        break;
+      case "crossing":
+        if (!a) add(t, "Signal working");
+        else {
+          if (cut) add(t, "Power cut: signal goes dark", "bad");
+          if (!a.tram && b.tram) add(t, "Tram arrives in the square");
+          if (b.tram && a.tram !== b.tram && (b.tram === "signal out" || b.tram === "flooded")) add(t, b.tram === "flooded" ? "Tram waits: square flooded" : "Tram waits: signal dark", "bad");
+          if (a.tram && !b.tram) add(t, "Tram moves on");
+        }
+        break;
+      case "bridge":
+        if (!a) add(t, "Bridge down");
+        else {
+          if (cut) add(t, b.up ? "Power cut: bridge stuck up" : "Power cut: bridge stuck down", "bad");
+          if (!a.up && b.up) add(t, "Bridge raised");
+          if (a.up && !b.up) add(t, "Bridge lowered");
+          if (a.barge !== b.barge) {
+            if (a.barge === "coming") add(t, b.barge === "passing" ? "Barge arrives and sails through" : "Barge arrives: bridge is down, so it waits", b.barge === "passing" ? "" : "bad");
+            else if (b.barge === "passing") add(t, "Barge sails through");
+            else if (b.barge === "gone") add(t, "Barge is through");
+            else if (b.barge === "waiting") add(t, "Barge stuck halfway: bridge came down", "bad");
+          }
+          if (!a.tram && b.tram) add(t, "Tram reaches the bridge");
+          if (b.tram === "bridge up" && a.tram !== "bridge up") add(t, "Tram waits for the bridge", "bad");
+          if (a.tram && !b.tram) add(t, "Tram crosses");
+          if (t === TICKS && b.barge !== "gone") add(t, "Barge still stuck at the bridge", "bad");
+        }
+        break;
+      case "school":
+        if (a) {
+          if (cut) add(t, "Power cut", "bad");
+          if (!a.heater && b.heater) add(t, "Heater on");
+          if (a.heater && !b.heater && !cut) add(t, "Heater off");
+          if (a.temp !== b.temp) add(t, "Classroom warm");
+          if (!a.kids && b.kids) add(t, t > RULES.bell ? "Kids arrive: late!" : "Kids arrive", t > RULES.bell ? "bad" : "");
+        }
+        if (t === RULES.bell) add(t, b.temp === "warm" ? "Bell: warm classroom" : "Bell: the classroom is freezing!", b.temp === "warm" ? "" : "bad");
+        if (t === TICKS && !b.kids) add(t, "Kids never arrived", "bad");
+        break;
+      case "station":
+        if (a) {
+          if (!a.commuters && b.commuters) add(t, t > RULES.train ? "Tram arrives: the train's already gone" : t === RULES.train ? "Tram arrives with the commuters, just in time" : "Tram arrives with the commuters", t > RULES.train ? "bad" : "");
+          if (a.train !== b.train) add(t, b.commuters === "aboard" ? "Train leaves with the commuters" : "Train leaves: commuters missed it!", b.commuters === "aboard" ? "" : "bad");
+        }
+        break;
+      case "tram": {
+        const STOP = ["", "Square", "Bakery stop", "Drawbridge", "School", "Station"];
+        if (!a) add(t, "Parked at the depot");
+        else {
+          if (b.st === "no driver" && a.st !== "no driver") add(t, "Timetable says go, but no driver yet", "bad");
+          if (b.st === "departing" && a.st !== "departing") add(t, "Departs the depot");
+          if (b.pos !== a.pos && b.pos > 0) add(t, b.pos === 2 ? (b.kids ? "Bakery stop: kids hop on" : "Bakery stop: nobody waiting, the kids walked") : b.pos === 4 ? (a.kids ? "School: kids hop off" : "Reaches the School stop") : "Reaches the " + STOP[b.pos]);
+          if (b.st !== a.st && /signal out|flooded|bridge up/.test(b.st)) add(t, b.st === "bridge up" ? "Waiting: bridge is up" : b.st === "flooded" ? "Waiting: square flooded" : "Waiting: signal dark", "bad");
+        }
+        break;
+      }
+    }
+  }
+  if (pl === "school" && sim.kidsAt < 0) { /* already logged */ }
+  return ev;
+}
+function markEvents(today, usual) {
+  const key = e => e.t + "|" + e.text, uset = new Set(usual.map(key)), tset = new Set(today.map(key));
+  const out = today.map(e => {
+    if (uset.has(key(e))) return Object.assign({}, e, { diff: "" });
+    const u = usual.find(x => x.text === e.text && !tset.has(key(x)));
+    return Object.assign({}, e, { diff: u ? "moved" : "new", usualT: u ? u.t : null });
+  });
+  const moved = new Set(out.filter(e => e.diff === "moved").map(e => e.text));
+  const missing = usual.filter(e => !tset.has(key(e)) && !moved.has(e.text)).map(e => Object.assign({}, e, { diff: "missing" }));
+  return out.concat(missing).sort((a, b) => a.t - b.t || (a.diff === "missing") - (b.diff === "missing"));
+}
+function storyOf(ci) {
+  const sim = SIMS[ci], out = [];
+  for (const pl of PLACES) for (const e of markEvents(rowEvents(sim, pl), rowEvents(BASE, pl))) if (e.diff === "new" || e.diff === "moved") out.push(Object.assign(e, { pl }));
+  for (const e of out) if (e.pl === "power") { const L = /Red/.test(e.text) ? "R" : "B"; e.why = listNames(sim.overload[L]) + " were all running, but a fuse carries only 2."; }
+  return out.sort((a, b) => a.t - b.t || PLACES.indexOf(a.pl) - PLACES.indexOf(b.pl));
+}
+function storyHTML(ci, type) {
+  const re = type && HEADS[type].re;
+  let marked = false;
+  const rows = storyOf(ci).map(e => {
+    const isHead = re && !marked && e.tone === "bad" && re.test(e.text) && (marked = true);
+    return `<li class="${isHead ? "head" : ""}"><span class="t">${clock(e.t)}</span><span class="p">${esc(PL[e.pl].name)}</span><span>${esc(e.text)}${e.diff === "moved" ? ` <span class="why">usually ${clock(e.usualT)}</span>` : ""}${e.why ? `<span class="why">${esc(e.why)}</span>` : ""}</span></li>`;
+  });
+  return `<ol class="story"><li class="root"><span class="t">dawn</span><span class="p">The change</span><span><b>${esc(changeText(CANDS[ci]))}</b></span></li>${rows.join("")}</ol>`;
+}
+
+// ---------- the map ----------
+const TRAMX = [78, 285, 505, 610, 835, 940];
+const WIN = (k, lit) => !k ? "#d8cfbf" : lit ? "#ffd45e" : "#47505e";
+function person(x, y, body, o = {}) {
+  return `<g transform="translate(${x} ${y})${o.rot ? ` rotate(${o.rot})` : ""}"><path d="M-3 -7v7M3 -7v7" stroke="#3b3632" stroke-width="2.6" stroke-linecap="round"/><rect x="-5.5" y="-21" width="11" height="15" rx="4.5" fill="${body}"/><circle cy="-26" r="5.6" fill="#f0c8a0"/>${o.cap ? `<path d="M-6 -29.5h12v-3a6 4 0 0 0-12 0z" fill="${o.cap}"/>` : ""}</g>`;
+}
+function bubble(x, y, txt, col = "#fff", ink = "#2b2520") { return `<g transform="translate(${x} ${y})"><path d="M-12 -10h24a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5h-8l-4 5-1-5h-11a5 5 0 0 1-5-5v-8a5 5 0 0 1 5-5z" fill="${col}" stroke="#2b2520" stroke-width="1.4"/><text y="3.5" text-anchor="middle" font-size="12" font-weight="800" fill="${ink}">${txt}</text></g>`; }
+function smoke(x, y) { return `<g fill="#9a948c" opacity=".75"><circle cx="${x}" cy="${y - 6}" r="5"/><circle cx="${x + 6}" cy="${y - 16}" r="7"/><circle cx="${x + 2}" cy="${y - 29}" r="9"/></g>`; }
+function staticSVG() {
+  const trees = [[22, 160], [180, 112], [598, 96], [612, 538], [742, 556], [778, 506], [968, 566], [560, 566], [880, 112], [962, 188], [356, 92], [446, 112], [18, 342], [760, 92], [540, 128], [740, 330], [990, 290]];
+  let sleepers = ""; for (let x = 44; x < 985; x += 17) if (x < 630 || x > 712) sleepers += `M${x} 409v22`;
+  let poles = ""; for (const x of [230, 344, 470, 600, 700]) poles += `<rect x="${x - 2}" y="140" width="4" height="34" fill="#6b5c4b"/>`;
+  return `<defs>
+  <filter id="sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#3b2a14" flood-opacity=".22"/></filter>
+  <radialGradient id="glow"><stop offset="0" stop-color="#fff2a0" stop-opacity=".95"/><stop offset="1" stop-color="#fff2a0" stop-opacity="0"/></radialGradient>
+  <pattern id="pave" width="18" height="18" patternUnits="userSpaceOnUse"><rect width="18" height="18" fill="#eadcc3"/><path d="M0 9h18M9 0v9M4 9v9M13 9v9" stroke="#dac9ab" stroke-width="1.2"/></pattern>
+</defs>
+<rect width="1000" height="600" fill="#cfe2b1"/>
+<g fill="#c3d9a2">${[[120, 520, 90], [520, 70, 120], [900, 560, 110], [420, 380, 60], [780, 420, 70]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .55}"/>`).join("")}</g>
+<rect x="636" y="0" width="72" height="600" fill="#86c3e3"/>
+<path d="M636 0V600M708 0V600" stroke="#a9cf8d" stroke-width="7"/>
+<g stroke="#b3dcf0" stroke-width="2" stroke-linecap="round" fill="none">${[60, 160, 250, 320, 470, 540].map(y => `<path d="M${652 + (y % 3) * 8} ${y}q8 -5 16 0"/>`).join("")}</g>
+<rect x="30" y="400" width="606" height="40" rx="20" fill="#e6d8bd"/><rect x="708" y="400" width="282" height="40" fill="#e6d8bd"/>
+<path d="M105 292C105 344 80 360 80 400" stroke="#e6d8bd" stroke-width="12" fill="none" stroke-linecap="round"/>
+<rect x="828" y="300" width="14" height="102" fill="#e6d8bd"/><rect x="499" y="300" width="14" height="102" fill="#e6d8bd"/>
+<rect x="186" y="270" width="300" height="26" rx="13" fill="#e6d8bd"/>
+<rect x="206" y="344" width="160" height="124" rx="22" fill="url(#pave)"/>
+<path d="${sleepers}" stroke="#c4ae88" stroke-width="3.2"/>
+<path d="M40 413H636M708 413H986M40 427H636M708 427H986" stroke="#8e7c62" stroke-width="2.4"/>
+<rect x="860" y="470" width="140" height="14" rx="3" fill="#d8c8aa"/>
+<path d="M850 492H1000M850 504H1000" stroke="#8e7c62" stroke-width="2.4"/>
+<g filter="url(#sh)"><path d="M38 448V398L78 380L118 398V448Z" fill="#a98f6f"/><rect x="48" y="404" width="60" height="44" fill="#6e5a44"/></g>
+<text x="78" y="466" text-anchor="middle" class="lbl2">Depot</text>
+<g fill="#5d9a52">${trees.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13"/><circle cx="${x + 9}" cy="${y + 4}" r="10" fill="#6aaa5c"/>`).join("")}</g>
+<g filter="url(#sh)">${[[46, 530], [102, 556], [52, 584]].map(([x, y]) => `<rect x="${x - 18}" y="${y - 16}" width="36" height="24" rx="3" fill="#f0dcc0"/><path d="M${x - 22} ${y - 14}L${x} ${y - 32}L${x + 22} ${y - 14}Z" fill="#9c6b4e"/><rect x="${x - 10}" y="${y - 10}" width="8" height="8" fill="#ffe7a8"/>`).join("")}</g>
+<path d="M168 548H128M244 548H330M342 548H392" stroke="#7fa8bd" stroke-width="5" stroke-linecap="round" fill="none"/>
+<g transform="translate(336 548)"><circle r="8" fill="#d6e1e6" stroke="#4d6270" stroke-width="2"/><path d="M-5 0H5M0 -5V5" stroke="#4d6270" stroke-width="2"/></g>
+<text x="336" y="572" text-anchor="middle" class="lbl3">valve</text>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+  <path d="M160 150H750M770 150H835V184M230 150V226M224 226H442M542 150V198M344 150V346" stroke="#d94a35"/>
+  <path d="M160 166H750M176 166V466M690 166V384M118 140V212" stroke="#3270cc"/>
+</g>
+${poles}
+<g transform="translate(760 158)"><rect x="-11" y="-16" width="22" height="30" rx="4" fill="#5b5f66" stroke="#2b2b2b" stroke-width="1.5"/><text y="4" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">J</text></g>
+<text x="760" y="190" text-anchor="middle" class="lbl3">junction</text>
+${[["power", 98, 30], ["street", 330, 316], ["bakery", 548, 322], ["cafe", 92, 318], ["tower", 208, 596], ["garden", 444, 596], ["crossing", 285, 486], ["bridge", 672, 364], ["school", 900, 318], ["station", 928, 536]]
+  .map(([pl, x, y]) => { const w = PL[pl].name.length * 7 + 18; return `<g class="lblg"><rect x="${x - w / 2}" y="${y - 12}" width="${w}" height="19" rx="9.5" fill="#fffaf0" opacity=".92"/><text x="${x}" y="${y + 2}" text-anchor="middle" class="lbl">${PL[pl].name}</text></g>`; }).join("")}
+<style>.lbl{font:700 11.5px system-ui,sans-serif;fill:#3a332c}.lbl2{font:700 11px system-ui,sans-serif;fill:#3a332c}.lbl3{font:600 10px system-ui,sans-serif;fill:#4d4740}.q{font:800 13px system-ui,sans-serif;fill:#76695b}.sign{font:800 9.5px system-ui,sans-serif}</style>`;
+}
+function drawPower(v, k) {
+  const fuse = (x, L, col) => {
+    if (k !== "full") return `<circle cx="${x}" cy="118" r="10" fill="#e3dccf" stroke="#8a7f70" stroke-width="2"/><text x="${x}" y="122.5" text-anchor="middle" class="q">?</text>`;
+    return v[L] ? `<circle cx="${x}" cy="118" r="16" fill="${col}" opacity=".28"/><circle cx="${x}" cy="118" r="10" fill="${col}" stroke="#fff" stroke-width="2.5"/>`
+      : `<circle cx="${x}" cy="118" r="10" fill="#2a2a2a" stroke="#111" stroke-width="2"/><path d="M${x - 5} 113l10 10M${x + 5} 113l-10 10" stroke="#ff8a3d" stroke-width="2.6"/>`;
+  };
+  return `<g class="art" filter="url(#sh)"><rect x="40" y="60" width="120" height="76" rx="8" fill="#bdb6aa"/><rect x="36" y="52" width="128" height="14" rx="6" fill="#8f877b"/><rect x="132" y="22" width="16" height="32" fill="#8f877b"/>
+  <path d="M72 70l-12 24h11l-6 20 20-28h-11l7-16z" fill="#ffd54a" stroke="#6b5a1a" stroke-width="1.5"/></g>${fuse(112, "R", "#e2523c")}${fuse(142, "B", "#3d7be0")}
+  <text x="112" y="144" text-anchor="middle" class="lbl3">red</text><text x="142" y="144" text-anchor="middle" class="lbl3">blue</text>`;
+}
+function drawStreet(v, k, t) {
+  let s = `<g class="art">`;
+  for (const x of [230, 300, 370, 440]) {
+    const on = k && v.lamps;
+    s += `<path d="M${x} 270V234" stroke="#4a4744" stroke-width="3.2"/>${on ? `<circle cx="${x}" cy="229" r="24" fill="url(#glow)"/>` : ""}<circle cx="${x}" cy="229" r="7.5" fill="${!k ? "#d8cfbf" : on ? "#ffe680" : "#5d6168"}" stroke="#3a3a3a" stroke-width="2"/>`;
+  }
+  if (k && v.milk === "walking") s += person(215 + (t - 1) * 105, 292, "#f7f7f2", { cap: "#7aa7c7" }) + `<rect x="${222 + (t - 1) * 105}" y="274" width="12" height="9" rx="1.5" fill="#cfd8de" stroke="#6a7a86"/>`;
+  if (k && v.milk === "spilled") s += `<ellipse cx="336" cy="292" rx="30" ry="7" fill="#fff"/>` + person(316, 296, "#f7f7f2", { cap: "#7aa7c7", rot: -78 }) + `<rect x="340" y="282" width="7" height="12" rx="2" fill="#fff" stroke="#9aa" transform="rotate(70 343 288)"/>`;
+  return s + `</g>`;
+}
+function drawBakery(v, k) {
+  const lit = k && v.pw;
+  let s = `<g class="art" filter="url(#sh)"><rect x="478" y="222" width="90" height="72" rx="6" fill="#f3c6a0"/><path d="M468 228L523 190L578 228Z" fill="#c4553a"/><rect x="550" y="194" width="14" height="26" fill="#8b4a36"/>
+  <rect x="488" y="238" width="24" height="20" rx="3" fill="${WIN(k, lit)}"/><rect x="534" y="238" width="24" height="20" rx="3" fill="${WIN(k, lit)}"/><rect x="512" y="264" width="22" height="30" rx="3" fill="#8b5a3c"/>
+  <path d="M480 222h86" stroke="#fff" stroke-width="3" stroke-dasharray="8 6"/></g>`;
+  if (k && v.oven) s += smoke(557, 192);
+  if (k) {
+    const sg = v.shop === "open" ? ["OPEN", "#2c8a52"] : v.shop === "nobread" ? ["NO BREAD", "#c93a3a"] : ["CLOSED", "#76695b"];
+    s += `<g><path d="M598 300V266" stroke="#6b5c4b" stroke-width="2.5"/><rect x="${599 - (sg[0].length * 3.6 + 8)}" y="252" width="${sg[0].length * 7.2 + 16}" height="17" rx="4" fill="#fff8ec" stroke="${sg[1]}" stroke-width="1.6"/><text x="599" y="264" text-anchor="middle" class="sign" fill="${sg[1]}">${sg[0]}</text></g>`;
+  }
+  if (k === "full") {
+    const B = { dough: ["#f2e6cf", ""], baking: ["#e9c27a", ""], "half-baked": ["#efdcae", "½"], fresh: ["#d8933f", "✓"], raw: ["#f0e2c0", "?"], burnt: ["#3a2a20", "✕"], flat: ["#d9b77a", "_"], cold: ["#f2e6cf", "✕"] }[v.bread] || ["#eee", ""];
+    s += `<g transform="translate(466 210)"><circle r="16" fill="#fffaf0" stroke="#2b2520" stroke-width="1.4"/><ellipse cy="2" rx="10" ry="${v.bread === "flat" ? 3 : 6}" fill="${B[0]}" stroke="#7a5230" stroke-width="1.2"/>${B[1] ? `<text x="9" y="-6" font-size="11" font-weight="900" fill="#c93a3a">${B[1]}</text>` : ""}</g>`;
+    if (v.milk) s += `<g transform="translate(554 288)"><rect x="-10" y="-6" width="20" height="12" rx="2" fill="#7aa7c7"/>${v.milk === "ok" ? `<rect x="-7" y="-14" width="5" height="10" rx="1.5" fill="#fff"/><rect x="2" y="-14" width="5" height="10" rx="1.5" fill="#fff"/>` : `<path d="M-6 -12l12 10M6 -12l-12 10" stroke="#c93a3a" stroke-width="2.4"/>`}</g>`;
+  }
+  return s;
+}
+function drawCafe(v, k) {
+  const lit = k && v.pw;
+  let s = `<g class="art" filter="url(#sh)"><rect x="62" y="228" width="88" height="60" rx="6" fill="#dce8f3"/><path d="M56 226h100l-7 16H63z" fill="#e65b4f"/>
+  <path d="M68 226l-3 16M84 226l-2 16M100 226v16M116 226l2 16M132 226l3 16" stroke="#fff" stroke-width="5"/>
+  <rect x="72" y="250" width="26" height="20" rx="3" fill="${WIN(k, lit)}"/><rect x="114" y="252" width="20" height="36" rx="3" fill="#7a5a44"/>
+  <g transform="translate(106 212)"><rect x="-9" y="-8" width="16" height="13" rx="3" fill="#fff" stroke="#6b4a33" stroke-width="1.6"/><path d="M7 -4a4 4 0 0 1 0 6" stroke="#6b4a33" stroke-width="1.6" fill="none"/></g></g>`;
+  if (k && v.machine) s += `<g stroke="#9a948c" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"><path d="M100 198q-4-6 0-12M106 196q-4-6 0-12M112 198q-4-6 0-12"/></g>`;
+  if (k && v.driver) s += person(40, 292, "#2f5d8a", { cap: "#1d3d5e" }) + (v.driver === "waiting" ? bubble(40, 246, "…") : v.driver === "gaveup" ? bubble(40, 246, "!", "#ffd6d0", "#c93a3a") : `<g transform="translate(50 276)"><rect x="-4" y="-6" width="8" height="8" rx="2" fill="#fff" stroke="#6b4a33"/></g>`);
+  return s;
+}
+function drawTower(v, k, t) {
+  let s = `<g class="art" filter="url(#sh)"><path d="M184 524L178 576M232 524L238 576M190 540H226M186 558H230" stroke="#6f8794" stroke-width="3"/>
+  <rect x="176" y="470" width="64" height="56" rx="10" fill="${k === "full" ? "#e8f1f5" : "#c9d6dc"}" stroke="#5c7685" stroke-width="2.5"/><path d="M172 472L208 452L244 472Z" fill="#7c97a6"/>
+  <rect x="214" y="552" width="30" height="22" rx="4" fill="#6e9d64" stroke="#3f5f39" stroke-width="1.5"/></g>`;
+  if (k === "full") {
+    const h = v.level / RULES.tankCap * 50;
+    s += `<rect x="179" y="${523 - h}" width="58" height="${h}" rx="6" fill="#4aa3c7" opacity=".9"/><text x="208" y="503" text-anchor="middle" font-size="14" font-weight="800" fill="#1e4a5e">${v.level}/8</text>`;
+  }
+  if (k) {
+    const a = v.pump ? t * 40 : 0;
+    s += `<g transform="translate(229 563) rotate(${a})"><circle r="7" fill="#d8e8d2"/><path d="M0 -6V6M-6 0H6" stroke="#2f4a2b" stroke-width="2.4"/></g>`;
+    if (v.pump) s += `<path d="M248 556q5 7 0 14" stroke="#2f4a2b" stroke-width="1.6" fill="none"/>`;
+    if (v.square === "flooded") s += `<rect x="212" y="350" width="148" height="112" rx="20" fill="#5fb3dd" opacity=".45"/><g stroke="#e9f7ff" stroke-width="2" fill="none" opacity=".8"><path d="M240 380q8 -5 16 0M300 420q8 -5 16 0M260 445q8 -5 16 0"/></g>`;
+    if (v.spill) s += `<path d="M178 474q-10 30 -6 90M238 474q10 30 6 90" stroke="#4aa3c7" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/>`;
+  }
+  return s;
+}
+function drawGarden(v, k) {
+  const plants = !k ? "#b9b2a4" : v.plants === "wilted" ? "#a8894a" : "#4f9d55";
+  let s = `<g class="art" filter="url(#sh)"><path d="M392 574V522L444 498L496 522V574Z" fill="#e2f4f7" stroke="#7fb1bf" stroke-width="2.5" opacity=".95"/><path d="M444 498V574M392 540H496" stroke="#a9d1da" stroke-width="1.5"/></g>`;
+  if (k && v.plants === "drowned") s += `<rect x="395" y="548" width="98" height="24" fill="#5fb3dd" opacity=".75"/>`;
+  s += `<g fill="${plants}">${[408, 428, 460, 480].map(x => v && k && v.plants === "wilted" ? `<path d="M${x - 8} 572q8 -18 16 0z"/><path d="M${x} 560q8 2 9 9" stroke="${plants}" stroke-width="3" fill="none"/>` : `<circle cx="${x}" cy="562" r="9"/><circle cx="${x + 5}" cy="555" r="6"/>`).join("")}</g>`;
+  if (k && v.spr === "on") s += `<g fill="#3b9fd1">${[420, 468].map(x => `<circle cx="${x}" cy="520" r="3"/><path d="M${x - 10} 532l2 5M${x} 534l0 5M${x + 10} 532l-2 5" stroke="#3b9fd1" stroke-width="2"/>`).join("")}</g>`;
+  if (k && v.spr === "dry") s += `<g stroke="#c93a3a" stroke-width="2.6">${[420, 468].map(x => `<path d="M${x - 5} 515l10 10M${x + 5} 515l-10 10"/>`).join("")}</g>`;
+  return s;
+}
+function drawCrossing(v, k) {
+  const col = !k ? "#d8cfbf" : v.signal ? "#3ccf6a" : "#262626";
+  return `<g class="art"><path d="M344 392V362" stroke="#3d3d3d" stroke-width="4"/><rect x="334" y="336" width="20" height="30" rx="5" fill="#2f2f2f"/>${k && v.signal ? `<circle cx="344" cy="351" r="14" fill="#3ccf6a" opacity=".3"/>` : ""}<circle cx="344" cy="351" r="7" fill="${col}"/></g>`;
+}
+function drawBridge(v, k) {
+  let s = "";
+  if (k && v.barge) {
+    const y = { coming: 586, waiting: 486, passing: 420, gone: 262 }[v.barge];
+    s += `<g transform="translate(672 ${y})"><path d="M-14 -30Q0 -44 14 -30V26Q0 34 -14 26Z" fill="#8a5a3a" stroke="#4d321f" stroke-width="2"/><rect x="-9" y="-6" width="18" height="18" rx="2" fill="#f1e4c8"/></g>`;
+  }
+  const deck = "#b98a5a", up = k && v.up;
+  s += `<g class="art">${up
+    ? `<rect x="636" y="372" width="14" height="66" rx="3" fill="${deck}" stroke="#7a5532" stroke-width="2" transform="rotate(-14 643 438)"/><rect x="694" y="372" width="14" height="66" rx="3" fill="${deck}" stroke="#7a5532" stroke-width="2" transform="rotate(14 701 438)"/><path d="M640 438H704" stroke="#5a8fae" stroke-width="2" stroke-dasharray="4 4"/>`
+    : `<rect x="634" y="402" width="76" height="36" fill="${k ? deck : "#cfc4b2"}" stroke="#7a5532" stroke-width="2"/><path d="M640 413H704M640 427H704" stroke="#6e5a40" stroke-width="2"/>`}
+  <rect x="628" y="394" width="8" height="52" rx="2" fill="#7b7268"/><rect x="708" y="394" width="8" height="52" rx="2" fill="#7b7268"/></g>`;
+  if (k === "full" && !v.pw) s += bubble(718, 388, "⚡✕", "#ffe3d6", "#c93a3a");
+  return s;
+}
+function drawSchool(v, k) {
+  const lit = k && v.pw;
+  let s = `<g class="art" filter="url(#sh)"><rect x="778" y="224" width="114" height="72" rx="6" fill="#f6e0a8"/><path d="M770 230L835 196L900 230Z" fill="#b14a3a"/><rect x="823" y="180" width="24" height="26" fill="#d9c08a"/><path d="M819 182L835 168L851 182Z" fill="#b14a3a"/>
+  ${[790, 824, 858].map(x => `<rect x="${x}" y="240" width="22" height="20" rx="3" fill="${WIN(k, lit)}"/>`).join("")}<rect x="824" y="266" width="22" height="30" rx="3" fill="#8b5a3c"/></g>`;
+  if (k === "full") {
+    const warm = v.temp === "warm";
+    s += `<g transform="translate(906 252)"><rect x="-5" y="-26" width="10" height="40" rx="5" fill="#fff" stroke="#2b2520" stroke-width="1.4"/><rect x="-2.5" y="${warm ? -20 : 0}" width="5" height="${warm ? 30 : 10}" fill="${warm ? "#e2523c" : "#3d7be0"}"/><circle cy="15" r="7" fill="${warm ? "#e2523c" : "#3d7be0"}" stroke="#2b2520" stroke-width="1.4"/></g>`;
+    if (v.heater) s += `<g stroke="#f08c3a" stroke-width="2" fill="none" opacity=".9"><path d="M786 222q-4-6 0-12M796 222q-4-6 0-12"/></g>`;
+  }
+  if (k && v.kids) s += [804, 818, 852, 866].map((x, i) => person(x, 312, ["#e35d6a", "#4f8fd6", "#f2a33a", "#62b26a"][i])).join("");
+  return s;
+}
+function drawStation(v, k) {
+  let s = `<g class="art" filter="url(#sh)"><rect x="900" y="336" width="80" height="56" rx="6" fill="#e7d3c2"/><path d="M894 340L940 318L986 340Z" fill="#6c7b8a"/><circle cx="940" cy="356" r="9" fill="#fff" stroke="#2b2520" stroke-width="1.5"/><path d="M940 350v6l4 2" stroke="#2b2520" stroke-width="1.5" fill="none"/></g>`;
+  if (k && v.train === "waiting") s += `<g filter="url(#sh)">${[0, 1, 2].map(i => `<rect x="${866 + i * 46}" y="486" width="42" height="24" rx="6" fill="${i ? "#d9534f" : "#b8433f"}"/><rect x="${872 + i * 46}" y="491" width="12" height="8" rx="2" fill="#fff4d6"/><rect x="${890 + i * 46}" y="491" width="12" height="8" rx="2" fill="#fff4d6"/>`).join("")}</g>`;
+  if (k && (v.commuters === "platform" || v.commuters === "missed")) s += [900, 916, 950].map((x, i) => person(x, 480, ["#6a6fb5", "#b56a8f", "#5a9a8a"][i])).join("") + (v.commuters === "missed" || v.train === "gone" ? bubble(930, 438, "…") : "");
+  return s;
+}
+function drawTram(v, k) {
+  if (!v) return "";
+  const x = TRAMX[v.pos], wait = k === "full" && /signal out|flooded|bridge up|no driver/.test(v.st);
+  return `<g class="pl tramtok" data-pl="tram" filter="url(#sh)"><rect x="${x - 32}" y="404" width="64" height="30" rx="8" fill="#f2b632" stroke="#7a5a12" stroke-width="2"/><rect x="${x - 28}" y="400" width="56" height="7" rx="3" fill="#d8962a"/>
+  ${[-22, -8, 6].map(dx => `<rect x="${x + dx}" y="411" width="12" height="10" rx="2" fill="#fff7d9"/>${k === "full" && v.kids ? `<circle cx="${x + dx + 6}" cy="418" r="3.5" fill="#f0c8a0"/>` : ""}`).join("")}
+  <path d="M${x} 400l-6 -10h12" stroke="#5a4a2a" stroke-width="2" fill="none"/>${wait ? bubble(x, 386, v.st === "no driver" ? "?" : "…", "#ffe9b0") : ""}<rect class="hit" x="${x - 34}" y="386" width="68" height="50" fill="transparent"/></g>`;
+}
+const DRAW = { power: drawPower, street: drawStreet, bakery: drawBakery, cafe: drawCafe, tower: drawTower, garden: drawGarden, crossing: drawCrossing, bridge: drawBridge, school: drawSchool, station: drawStation };
+
+// ---------- state ----------
+let MODE = "daily", G = null, VIEW = "today", T = TICKS, SEL = null, PLAY = null, FRIEND = null;
+const MAKE = { ci: null, type: null };
+const mapEl = $("#map");
+mapEl.innerHTML = `<g id="static">${staticSVG()}</g><g id="dyn"></g>`;
+
+function curSim() {
+  if (VIEW === "usual") return BASE;
+  if (MODE === "make") return MAKE.ci == null ? BASE : SIMS[MAKE.ci];
+  return SIMS[G.ci];
+}
+function know(pl, t) {
+  if (VIEW === "usual" || MODE === "make" || (G && G.done)) return "full";
+  if (!G) return null;
+  if (G.rows.has(pl)) return "full";
+  if (G.cols.has(t)) return "photo";
+  return null;
+}
+function renderMap() {
+  const sim = curSim(), t = T;
+  let s = "";
+  for (const pl of PLACES) {
+    if (pl === "tram") continue;
+    const k = know(pl, t), v = sim.V[pl][t], [bx, by, bw, bh] = PL[pl].box;
+    s += `<g class="pl ${k ? "" : "fog"}" data-pl="${pl}">${DRAW[pl](k ? v : null, k, t)}`;
+    if (!k) s += `<g transform="translate(${bx + bw / 2} ${by + 10})"><circle r="11" fill="#fffaf0" stroke="#8a7f70" stroke-width="1.5"/><text y="4.5" text-anchor="middle" class="q">?</text></g>`;
+    if (SEL === pl) s += `<rect class="sel-ring" x="${bx - 4}" y="${by - 4}" width="${bw + 8}" height="${bh + 8}" rx="14"/>`;
+    s += `<rect class="hit" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="12" fill="transparent"/></g>`;
+  }
+  // the tram: from its own logbook or a photo, or glimpsed in the logbook of the place it was waiting at
+  let tv = null, tk = know("tram", t);
+  if (tk) tv = sim.V.tram[t];
+  else if (know("crossing", t) === "full" && sim.V.crossing[t].tram) { tv = { pos: 1, st: sim.V.crossing[t].tram }; tk = "photo"; }
+  else if (know("bridge", t) === "full" && sim.V.bridge[t].tram) { tv = { pos: 3, st: sim.V.bridge[t].tram }; tk = "photo"; }
+  s += drawTram(tv, tk);
+  if (SEL === "tram" && tv) s += `<rect class="sel-ring" x="${TRAMX[tv.pos] - 38}" y="382" width="76" height="58" rx="12"/>`;
+  const dawn = Math.max(0, .34 - t * .058);
+  if (dawn > 0) s += `<rect width="1000" height="600" fill="#16245a" opacity="${dawn.toFixed(3)}" pointer-events="none"/>`;
+  if (dawn > 0 && know("street", t) && sim.V.street[t].lamps) s += [230, 300, 370, 440].map(x => `<circle cx="${x}" cy="229" r="20" fill="url(#glow)" pointer-events="none"/>`).join("");
+  $("#dyn").innerHTML = s;
+}
+function renderTimeline() {
+  let s = "";
+  for (let t = 0; t < T1; t++) {
+    const photo = G && MODE !== "make" && VIEW === "today" && G.cols.has(t);
+    s += `<button class="tick ${t % 3 === 0 ? "q" : ""} ${photo ? "photo" : ""} ${t === T ? "cur" : ""}" data-t="${t}" aria-label="${clock(t)}${photo ? " (photographed)" : ""}"><span class="lab">${clock(t)}</span></button>`;
+  }
+  $("#ticks").innerHTML = s;
+  $("#bigClock").textContent = clock(T);
+  $("#playT").textContent = PLAY ? "Pause" : "Play";
+  const segs = MODE === "make" ? [["today", "Sabotaged morning"], ["usual", "Usual morning"]] : [["today", "This morning"], ["usual", "Usual morning"]];
+  $("#viewSeg").innerHTML = segs.map(([v, l]) => `<button class="${VIEW === v ? "on" : ""}" data-view="${v}">${l}</button>`).join("");
+  let note;
+  if (VIEW === "usual") note = "A normal morning in Tinkerton. It's free to explore, so use it to compare.";
+  else if (MODE === "make") note = MAKE.ci == null ? "Pick a change and watch what it does to the morning." : "Your sabotaged morning, fully visible.";
+  else if (G.done) note = "Case over. This is everything that really happened.";
+  else note = "Grey places are unknown. Read a logbook or rewind time to fill them in.";
+  $("#viewNote").textContent = note;
+  const bar = $("#photoBar");
+  if (MODE === "make" || VIEW === "usual" || G.done) bar.innerHTML = `<span class="hint">${VIEW === "usual" ? "Scrub or press Play to watch a usual morning." : "Scrub the timeline or press Play."}</span>`;
+  else if (G.cols.has(T)) bar.innerHTML = `<span class="hint">📷 You have a photo of the whole town at ${clock(T)}. Logbooks show what's inside each place.</span>`;
+  else bar.innerHTML = `<button class="btn" data-act="col" ${cluesLeft() ? "" : "disabled"}>📷 Rewind the town to ${clock(T)} <span class="cost">1 clue</span></button><span class="hint">A photo of every place at this moment, showing only what you could see from the street.</span>`;
+  $("#placeStrip").innerHTML = PLACES.map(pl => `<button class="chip ${SEL === pl ? "on" : ""} ${G && MODE !== "make" && G.rows.has(pl) ? "known" : ""}" data-sel="${pl}">${PL[pl].ico} ${PL[pl].name}</button>`).join("");
+}
+function cluesLeft() { return G ? CLUES - G.order.length : 0; }
+function wrongCount() { return G ? G.acc.filter(a => a !== G.ci).length : 0; }
+
+function placeCard() {
+  if (!SEL) return `<section class="card place"><h3>Pick a place</h3><p class="rule">Tap anything on the map, or a name under it, to see how that place works. From there you can read its logbook.</p></section>`;
+  const P = PL[SEL], sim = curSim();
+  const line = SEL === "garden" ? `<span class="linechip W">WATER</span>` : P.line ? `<span class="linechip ${P.line}">${P.line === "R" ? "RED" : "BLUE"} LINE</span>` : "";
+  let s = `<section class="card place"><div class="placehead"><span class="ico">${P.ico}</span><h3>${P.name}</h3>${line}</div><p class="rule">${esc(P.rule)}</p>`;
+  const usualList = `<ul class="log usual">${rowEvents(BASE, SEL).map(e => `<li><span class="t">${clock(e.t)}</span><span class="x">${esc(e.text)}</span></li>`).join("")}</ul>`;
+  if (VIEW === "usual") return s + `<div class="subhead">A usual morning here</div>` + spark(BASE, null) + usualList + `</section>`;
+  const open = MODE === "make" ? MAKE.ci != null : (G.done || G.rows.has(SEL));
+  if (open) {
+    const ev = markEvents(rowEvents(sim, SEL), rowEvents(BASE, SEL));
+    s += `<div class="subhead">Logbook · this morning</div>` + spark(sim, BASE) + `<ul class="log">${ev.map(e => `<li class="${e.diff} ${e.tone}"><span class="t">${clock(e.t)}</span><span class="x">${esc(e.text)}${e.diff === "moved" ? `<span class="us">usually ${clock(e.usualT)}</span>` : ""}</span></li>`).join("")}</ul>`;
+  } else if (MODE !== "make") {
+    s += `<button class="btn" data-act="row" ${cluesLeft() ? "" : "disabled"}>🔍 Read the ${P.name} logbook <span class="cost">1 clue</span></button>
+    <p class="lede" style="margin-top:8px">It shows everything that happened here this morning, 6:00–8:00, and flags anything unusual.</p>
+    <details><summary style="font-size:14px">A usual morning here</summary>${spark(BASE, null)}${usualList}</details>`;
+  } else s += `<div class="subhead">A usual morning here</div>${usualList}`;
+  return s + `</section>`;
+}
+function spark(sim, base) {
+  if (SEL !== "tower") return "";
+  const L = RULES.tankCap;
+  return `<div class="spark">${sim.level.map((v, t) => `<div class="col ${sim.V.tower[t].spill ? "spill" : ""}" title="${clock(t)}: ${v}/8"><div class="v" style="height:${v / L * 100}%"></div>${base ? `<div class="uv" style="bottom:${base.level[t] / L * 100}%"></div>` : ""}</div>`).join("")}</div>
+  <div class="legend">Water in the tank, 6:00 → 8:00${base ? " · dotted line = a usual morning" : ""}</div>`;
+}
+function caseCard() {
+  const H = HEADS[G.type], used = G.order.length, wrong = wrongCount();
+  const kick = G.mode === "daily" ? `Case #${G.dayNo} · ${new Date().toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}` : G.mode === "friend" ? `A friend's case · ${G.code}` : "Practice case";
+  let s = `<section class="card case"><div class="kicker">${esc(kick)}</div>
+  <div class="headline"><div class="ico">${H.ico}</div><div><h2>${H.title}</h2><p>${esc(H.text)}</p></div></div>
+  <p class="lede">Before dawn someone changed <b>one setting</b>: a timer moved by 15 minutes, a switch or a valve. They put it back after 8:00. What was it?</p>`;
+  if (G.done) s += `<div class="done-banner ${G.solved ? "win" : "lose"}">${G.solved ? `Solved with ${used} clue${used === 1 ? "" : "s"}${wrong ? ` and ${wrong} wrong guess${wrong > 1 ? "es" : ""}` : ""} · par ${G.par}` : "Unsolved. The answer and the full story are below."}</div>`;
+  s += `<div class="meters"><div class="meter">Clues <span class="pips">${Array.from({ length: CLUES }, (_, i) => `<span class="pip ${i < used ? "used" : ""}"></span>`).join("")}</span> <b>${CLUES - used} left</b></div>
+  <div class="meter">Tries <span class="scale">${Array.from({ length: TRIES }, (_, i) => `<span class="${i < wrong ? "x" : ""}">⚖️</span>`).join("")}</span></div></div>`;
+  if (G.order.length) s += `<div class="chips evidence">${G.order.map(id => `<button class="chip" data-ev="${id}">${probeLabel(id)}</button>`).join("")}</div>`;
+  s += G.done ? `<div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="result">See the full story</button><button class="btn" data-act="share">Share result</button>${G.mode !== "practice" ? "" : `<button class="btn" data-act="practice">Next practice case</button>`}</div>`
+    : `<button class="btn primary" data-act="accuse">⚖️ Name the change</button>${cluesLeft() ? "" : `<p class="lede" style="margin-top:8px">No clues left. Time to accuse.</p>`}`;
+  return s + `</section>`;
+}
+function suspectsHTML(pickMode, picked) {
+  return GROUPS.map(([m, name]) => {
+    const items = CANDS.map((c, i) => [c, i]).filter(([c]) => c.m === m);
+    return `<div class="grp"><div class="gname">${name}</div><div class="chips">${items.map(([c, i]) => {
+      const wrong = G && G.acc.includes(i) && i !== G.ci, struck = G && G.struck.has(i);
+      return `<button class="sus ${struck ? "struck" : ""} ${wrong ? "wrong" : ""} ${picked === i ? "pick" : ""}" data-${pickMode}="${i}" ${pickMode === "acc" && wrong ? "disabled" : ""} title="${esc(changeText(c))}">${chipText(c)}</button>`;
+    }).join("")}</div></div>`;
+  }).join("");
+}
+function suspectsCard() {
+  return `<section class="card suspects"><h3>Suspects <small style="color:var(--muted);font-weight:500">· ${NC} possible changes</small></h3>
+  <p class="lede">Notes for you only: tap a suspect to cross it off, and tap again to bring it back. Crossing one off doesn't accuse it.</p>${suspectsHTML("strike")}</section>`;
+}
+function manualCard() {
+  const all = [];
+  for (const pl of PLACES) for (const e of rowEvents(BASE, pl)) if (e.t > 0) all.push(Object.assign({ pl }, e));
+  all.sort((a, b) => a.t - b.t);
+  return `<details class="card manual"><summary>Town manual</summary>
+  <ul>${PLACES.map(pl => `<li><b>${PL[pl].ico} ${PL[pl].name}.</b> ${esc(PL[pl].rule)}</li>`).join("")}
+  <li><b>🔌 Wiring.</b> Red line: street lamps, bakery oven, traffic signal, and the school heater (through the junction box). Blue line: coffee machine, water pump, drawbridge.</li></ul>
+  <div class="subhead">A usual morning</div><ul class="log usual">${all.map(e => `<li><span class="t">${clock(e.t)}</span><span class="x">${PL[e.pl].ico} ${esc(e.text)}</span></li>`).join("")}</ul></details>`;
+}
+function makeCard() {
+  let s = `<section class="card make"><div class="kicker">Make a case</div><h2 style="margin:6px 0 4px">Be the saboteur</h2>
+  <p class="lede">Choose one change. Tinkerton lives out the morning, and the game checks that a detective could fairly work it out. Then send the link to a friend.</p>
+  <div class="suspects">${suspectsHTML("make", MAKE.ci)}</div>`;
+  if (MAKE.ci != null) {
+    const sim = SIMS[MAKE.ci];
+    s += `<div class="subhead">What your change does</div>${storyHTML(MAKE.ci, MAKE.type)}`;
+    if (!sim.inc.length) s += `<p class="lede">Nobody would notice this one: nothing goes wrong. Try another change.</p>`;
+    else {
+      s += `<div class="subhead">Pick the headline your friend gets</div>`;
+      const seen = new Set();
+      for (const h of sim.inc) {
+        if (seen.has(h.type)) continue; seen.add(h.type);
+        const inf = caseInfo(MAKE.ci, h.type), H = HEADS[h.type];
+        s += `<div class="opt ${inf.ok ? "" : "bad"}"><div>${H.ico} <b>${H.title}</b><small>${esc(H.text)}</small><small>${inf.ok ? `${inf.n} suspects fit this headline · par ${inf.par}` : esc(inf.reason)}</small></div>
+        ${inf.ok ? `<button class="btn ${MAKE.type === h.type ? "primary" : ""}" data-head="${h.type}">${MAKE.type === h.type ? "Chosen" : "Use"}</button>` : ""}</div>`;
+      }
+      if (MAKE.type) {
+        const url = location.href.split("#")[0] + "#c=" + encodeCase(MAKE.ci, MAKE.type);
+        s += `<div class="subhead">Your case link</div><div class="linkbox"><input readonly value="${esc(url)}" id="caseLink" aria-label="Case link"><button class="btn primary" data-act="copylink">Copy</button></div>`;
+      }
+    }
+  }
+  return s + `</section>`;
+}
+function renderSide() {
+  const side = $("#side");
+  if (MODE === "make") side.innerHTML = makeCard() + placeCard() + manualCard();
+  else side.innerHTML = caseCard() + placeCard() + suspectsCard() + manualCard();
+}
+function renderTabs() {
+  const tabs = [["daily", "Today's case"], ["practice", "Practice"], ["make", "Make a case"]];
+  if (FRIEND) tabs.splice(1, 0, ["friend", "Friend's case"]);
+  $("#tabs").innerHTML = tabs.map(([m, l]) => `<button class="tab ${MODE === m ? "on" : ""}" data-mode="${m}">${l}</button>`).join("");
+}
+function renderAll() { renderTabs(); renderMap(); renderTimeline(); renderSide(); }
+
+// ---------- cases ----------
+function startCase(o) {
+  const saved = store.get("p:" + o.key, null) || {};
+  G = Object.assign({}, o, {
+    rows: new Set(), cols: new Set(), order: [], acc: [], struck: new Set(saved.struck || []),
+    done: false, solved: false, par: caseInfo(o.ci, o.type).par,
+  });
+  for (const id of saved.order || []) addProbe(id, true);
+  for (const a of saved.acc || []) { G.acc.push(a); if (a === G.ci) { G.done = G.solved = true; } }
+  if (!G.solved && wrongCount() >= TRIES) G.done = true;
+  VIEW = "today"; T = G.done ? T : TICKS; SEL = SEL || null;
+}
+function saveCase() { store.set("p:" + G.key, { order: G.order, acc: G.acc, struck: [...G.struck] }); }
+function addProbe(id, silent) {
+  if (G.order.includes(id)) return;
+  G.order.push(id);
+  if (id.startsWith("row:")) G.rows.add(id.slice(4)); else G.cols.add(+id.slice(4));
+  if (!silent) saveCase();
+}
+function useProbe(id) {
+  if (!G || G.done || MODE === "make" || G.order.includes(id)) return;
+  if (!cluesLeft()) { toast("No clues left. Time to name the change."); return; }
+  addProbe(id); renderAll();
+}
+function loadDaily() {
+  const di = dayIndex(), n = DAILY.length, c = DAILY[((di % n) + n) % n];
+  MODE = "daily"; startCase({ mode: "daily", key: "d" + di, ci: c.ci, type: c.type, dayNo: di + 1 });
+}
+function loadPractice(fresh) {
+  const last = store.get("practice", null);
+  let c = !fresh && last && VALID.find(v => v.ci === last.ci && v.type === last.type);
+  if (!c) {
+    const di = dayIndex(), today = DAILY[((di % DAILY.length) + DAILY.length) % DAILY.length];
+    const pool = VALID.filter(v => v !== today && !(last && v.ci === last.ci && v.type === last.type));
+    c = pool[Math.floor(Math.random() * pool.length)];
+    store.set("practice", { ci: c.ci, type: c.type, n: (last && last.n || 0) + 1 });
+    store.set("p:x:" + c.ci + ":" + c.type, null);
+  }
+  MODE = "practice"; startCase({ mode: "practice", key: "x:" + c.ci + ":" + c.type, ci: c.ci, type: c.type });
+}
+function loadFriend() { MODE = "friend"; startCase({ mode: "friend", key: "f:" + FRIEND.code, ci: FRIEND.ci, type: FRIEND.type, code: FRIEND.code }); }
+function setMode(m) {
+  stopPlay();
+  if (m === "daily") loadDaily();
+  else if (m === "practice") loadPractice(false);
+  else if (m === "friend" && FRIEND) loadFriend();
+  else if (m === "make") { MODE = "make"; VIEW = "today"; }
+  renderAll();
+}
+
+// ---------- accusing ----------
+let PICK = null;
+function openAccuse() {
+  if (!G || G.done) return;
+  PICK = null; $("#accuseFeedback").innerHTML = ""; renderAccuse(); $("#accuseDlg").showModal();
+}
+function renderAccuse() {
+  $("#accuseList").innerHTML = suspectsHTML("acc", PICK);
+  $("#accusePicked").textContent = PICK == null ? "Pick a suspect." : changeText(CANDS[PICK]) + ".";
+  $("#accuseGo").disabled = PICK == null;
+}
+function wrongFeedback(cj) {
+  if (!SIMS[cj].inc.some(h => h.type === G.type)) return "That change wouldn't have caused this morning's headline at all.";
+  for (const id of G.order) if (SIGS[cj][probeIdx(id)] !== SIGS[G.ci][probeIdx(id)]) return `That would explain the headline, but it doesn't fit ${probeLabel(id, true)}.`;
+  return "Nothing you've seen so far rules it out, but it wasn't that. Dig further.";
+}
+function accuse(cj) {
+  if (!G || G.done || cj == null || G.acc.includes(cj)) return;
+  G.acc.push(cj);
+  if (cj === G.ci) { G.done = G.solved = true; finish(); return; }
+  if (wrongCount() >= TRIES) { G.done = true; finish(); return; }
+  saveCase();
+  $("#accuseFeedback").innerHTML = `<div class="feedback">❌ <b>Not it.</b> ${esc(wrongFeedback(cj))} ${TRIES - wrongCount()} ${TRIES - wrongCount() === 1 ? "try" : "tries"} left.</div>`;
+  PICK = null; renderAccuse(); renderSide();
+}
+function finish() {
+  saveCase();
+  store.set("r:" + G.key, { solved: G.solved, clues: G.order.length, wrong: wrongCount() });
+  if ($("#accuseDlg").open) $("#accuseDlg").close();
+  renderAll(); showResult();
+}
+function funnel() {
+  const set = HEADSET[G.type], counts = [NC, set.length], labels = ["all", "headline"];
+  let alive = set.slice();
+  for (const id of G.order) { const p = probeIdx(id); alive = alive.filter(j => SIGS[j][p] === SIGS[G.ci][p]); counts.push(alive.length); labels.push(probeLabel(id)); }
+  return { counts, labels };
+}
+function shareText() {
+  const H = HEADS[G.type], f = funnel();
+  const marks = G.order.map(id => id.startsWith("row:") ? "🔍" : "📷").join("") + G.acc.map(a => a === G.ci ? "⚖️" : "❌").join("");
+  const head = G.mode === "daily" ? `Undo History · Case #${G.dayNo} ${H.ico} ${H.title}` : G.mode === "friend" ? `Undo History · a friend's case (${G.code}) ${H.ico}` : `Undo History · practice ${H.ico} ${H.title}`;
+  const res = G.solved ? `solved with ${G.order.length} clue${G.order.length === 1 ? "" : "s"} (par ${G.par})` : "unsolved";
+  return `${head}\n${marks} ${res}\n🔎 ${f.counts.join(" → ")}`;
+}
+function showResult() {
+  const f = funnel(), max = f.counts[0], wrong = wrongCount();
+  $("#resultBody").innerHTML = `<h2>${G.solved ? "Case closed! 🎉" : "The trail went cold"}</h2>
+  <p>${G.solved ? "You found it:" : "It was:"} <b>${esc(changeText(CANDS[G.ci]))}</b>.</p>
+  ${G.solved ? `<div class="score">${G.order.length} clue${G.order.length === 1 ? "" : "s"} · par ${G.par}${wrong ? ` · ${wrong} wrong guess${wrong > 1 ? "es" : ""}` : ""}</div>` : ""}
+  <div class="subhead">How the suspects narrowed</div>
+  <div class="funnel">${f.counts.map(c => `<div style="height:${Math.max(6, c / max * 100)}%"><span>${c}</span></div>`).join("")}</div>
+  <div class="funnel-l">${f.labels.map(l => `<span>${esc(l)}</span>`).join("")}</div>
+  <div class="subhead">What really happened</div>${storyHTML(G.ci, G.type)}
+  <div class="row"><button class="btn" data-act="share">Share result</button><button class="btn" data-act="explore">Explore the morning</button><button class="btn primary" data-act="practice">Practice case</button></div>`;
+  if (!$("#resultDlg").open) $("#resultDlg").showModal();
+}
+async function share() {
+  const txt = shareText() + (G.mode === "friend" ? "\n" + location.href.split("#")[0] + "#c=" + G.code : "");
+  try { await navigator.clipboard.writeText(txt); toast("Result copied: paste it anywhere"); }
+  catch (e) { prompt("Copy your result:", txt); }
+}
+let toastT;
+function toast(msg) { const el = $("#toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 2200); }
+
+// ---------- time ----------
+function setT(t) { T = Math.max(0, Math.min(TICKS, t)); renderMap(); renderTimeline(); }
+function stopPlay() { if (PLAY) { clearInterval(PLAY); PLAY = null; } }
+function togglePlay() {
+  if (PLAY) { stopPlay(); renderTimeline(); return; }
+  if (T >= TICKS) T = 0;
+  PLAY = setInterval(() => { if (T >= TICKS) { stopPlay(); renderTimeline(); return; } setT(T + 1); }, 420);
+  renderTimeline();
+}
+
+// ---------- events ----------
+function selectPlace(pl) { SEL = pl; renderMap(); renderTimeline(); renderSide(); }
+mapEl.addEventListener("click", e => { const g = e.target.closest(".pl"); if (g) selectPlace(g.dataset.pl); });
+$("#ticks").addEventListener("click", e => { const b = e.target.closest(".tick"); if (b) { stopPlay(); setT(+b.dataset.t); } });
+$("#prevT").onclick = () => { stopPlay(); setT(T - 1); };
+$("#nextT").onclick = () => { stopPlay(); setT(T + 1); };
+$("#playT").onclick = togglePlay;
+$("#tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) setMode(b.dataset.mode); });
+$("#viewSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { VIEW = b.dataset.view; renderAll(); } });
+$("#placeStrip").addEventListener("click", e => { const b = e.target.closest("[data-sel]"); if (b) { selectPlace(b.dataset.sel); scrollMapTo(b.dataset.sel); } });
+function scrollMapTo(pl) {   // on phones the map scrolls sideways: bring the chosen place into view
+  const sc = document.querySelector(".mapscroll");
+  if (!sc || sc.scrollWidth <= sc.clientWidth + 2) return;
+  const b = PL[pl].box, cx = b ? b[0] + b[2] / 2 : 300;
+  sc.scrollTo({ left: cx / 1000 * sc.scrollWidth - sc.clientWidth / 2, behavior: "smooth" });
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-act]");
+  if (a && !a.disabled) {
+    const act = a.dataset.act;
+    if (act === "row" && SEL) useProbe("row:" + SEL);
+    if (act === "col") useProbe("col:" + T);
+    if (act === "accuse") openAccuse();
+    if (act === "result") showResult();
+    if (act === "share") share();
+    if (act === "explore") { $("#resultDlg").close(); VIEW = "today"; renderAll(); }
+    if (act === "practice") { if ($("#resultDlg").open) $("#resultDlg").close(); stopPlay(); loadPractice(true); renderAll(); }
+    if (act === "copylink") { const i = $("#caseLink"); i.select(); navigator.clipboard ? navigator.clipboard.writeText(i.value).then(() => toast("Link copied")).catch(() => {}) : document.execCommand("copy"); }
+  }
+  const ev = e.target.closest("[data-ev]");
+  if (ev) { const id = ev.dataset.ev; VIEW = "today"; if (id.startsWith("row:")) selectPlace(id.slice(4)); else { stopPlay(); setT(+id.slice(4)); } }
+  const st = e.target.closest("[data-strike]");
+  if (st && G) { const i = +st.dataset.strike; G.struck.has(i) ? G.struck.delete(i) : G.struck.add(i); saveCase(); st.classList.toggle("struck"); }
+  const ac = e.target.closest("[data-acc]");
+  if (ac && !ac.disabled) { PICK = +ac.dataset.acc; renderAccuse(); }
+  const mk = e.target.closest("[data-make]");
+  if (mk) { MAKE.ci = +mk.dataset.make; MAKE.type = null; VIEW = "today"; renderAll(); }
+  const hd = e.target.closest("[data-head]");
+  if (hd) { MAKE.type = hd.dataset.head; renderSide(); }
+});
+$("#accuseGo").onclick = () => accuse(PICK);
+$("#accuseCancel").onclick = () => $("#accuseDlg").close();
+$("#helpBtn").onclick = () => $("#help").showModal();
+$("#helpClose").onclick = () => $("#help").close();
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input,textarea") || document.querySelector("dialog[open]")) return;
+  if (e.key === "ArrowLeft") { stopPlay(); setT(T - 1); }
+  if (e.key === "ArrowRight") { stopPlay(); setT(T + 1); }
+});
+
+// ---------- start ----------
+(function init() {
+  const m = location.hash.match(/#c=([0-9a-z]{3})/i);
+  if (m) { const d = decodeCase(m[1]); if (d) FRIEND = Object.assign({ code: m[1].toUpperCase() }, d); }
+  if (FRIEND) loadFriend(); else loadDaily();
+  renderAll();
+  if (G.done) setTimeout(() => { if (!window.UH_TEST) showResult(); }, 300);
+  else if (!store.get("seenHelp", false)) setTimeout(() => { if (window.UH_TEST) return; $("#help").showModal(); store.set("seenHelp", true); }, 250);
+})();
+window.UH = { CANDS, SIMS, BASE, VALID, DAILY, HEADSET, caseInfo, depth, encodeCase, decodeCase, storyOf, rowEvents, markEvents, get G() { return G; }, get MODE() { return MODE; }, setMode, useProbe, accuse, setT, selectPlace, shareText, dayIndex };
+</script>
+</body>
+</html>

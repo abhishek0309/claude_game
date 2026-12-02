@@ -1,0 +1,1477 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadow Commons</title>
+<meta name="description" content="You can't draw. Move cut-out shapes and a lamp until their shadow matches today's silhouette.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+/* palette: velvet, brass, kraft board and lamplit paper */
+:root{
+  --bg:#efe8dc; --glow:rgba(190,110,40,.10); --panel:#fffbf4; --panel2:#f6eee2; --ink:#251b22; --muted:#76695f; --line:#e4d7c5;
+  --accent:#a3551a; --accent2:#bf6f2a; --accentSoft:#f6e2c6; --accentInk:#fffaf1; --good:#2a7d4f; --bad:#bd3a30; --star:#d4921a;
+  --shadow:0 1px 0 rgba(0,0,0,.03),0 14px 34px rgba(60,35,20,.11);
+  --r:18px; --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --display:"Fraunces",Georgia,"Times New Roman",serif; --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --stageW:clamp(320px,calc((100vh - 236px) * 1.333),920px);
+  --card:#c99a66; --cardEdge:#7a5334; --paper:#f1e2c6; --brass:#e2b35e;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c0a0f; --glow:rgba(160,40,60,.13); --panel:#17131b; --panel2:#201a25; --ink:#f4ebdc; --muted:#a89e93; --line:#2e2735;
+  --accent:#e4ab52; --accent2:#f5cf89; --accentSoft:#3a2b17; --accentInk:#1f1407; --good:#69d39a; --bad:#ff7c6d; --star:#ffcb5a;
+  --shadow:0 16px 36px rgba(0,0,0,.5);
+}}
+:root[data-theme="dark"]{
+  --bg:#0c0a0f; --glow:rgba(160,40,60,.13); --panel:#17131b; --panel2:#201a25; --ink:#f4ebdc; --muted:#a89e93; --line:#2e2735;
+  --accent:#e4ab52; --accent2:#f5cf89; --accentSoft:#3a2b17; --accentInk:#1f1407; --good:#69d39a; --bad:#ff7c6d; --star:#ffcb5a;
+  --shadow:0 16px 36px rgba(0,0,0,.5);
+}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font)}
+body{min-height:100vh;background:radial-gradient(1100px 520px at 28% -8%,var(--glow),transparent 62%),var(--bg)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3{font-family:var(--display);font-weight:650;margin:0;letter-spacing:-.01em}
+.top{display:flex;align-items:center;gap:16px;padding:14px 20px 12px;flex-wrap:wrap;max-width:1320px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.brand h1{font-size:27px;line-height:1;font-weight:700}
+.brand p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:4px;background:var(--panel2);padding:4px;border-radius:999px;border:1px solid var(--line)}
+.tab{border:0;background:none;padding:7px 15px;border-radius:999px;font-weight:650;font-size:14px;color:var(--muted)}
+.tab:hover:not(.on){color:var(--ink)}
+.tab.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.14),inset 0 -2px 0 var(--accent)}
+.iconbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:17px}
+.iconbtn:hover{border-color:var(--accent)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:18px;padding:0 20px 28px;max-width:1320px;margin:0 auto;align-items:start}
+
+/* ---------- the theatre ---------- */
+.theatre{background:radial-gradient(120% 80% at 50% -15%,#3a1421 0%,#1a0b13 48%,#0a060a 100%);border-radius:24px;padding:12px 14px 12px;box-shadow:var(--shadow),inset 0 0 0 1px rgba(226,179,94,.14);color:#f2e6d4}
+.proscenium{position:relative;max-width:var(--stageW);margin:0 auto;padding:30px 18px 10px}
+.valance{position:absolute;left:0;right:0;top:0;height:42px;z-index:3;pointer-events:none;border-radius:12px 12px 0 0;
+  background:linear-gradient(180deg,rgba(0,0,0,.4),transparent 45%),repeating-linear-gradient(90deg,#4a0711 0 6px,#7a1325 14px,#9a1f33 18px,#771224 26px,#4a0711 36px);
+  -webkit-mask:radial-gradient(14px 10px at 50% 100%,#0000 96%,#000) 50% 0/36px 100% repeat-x;
+          mask:radial-gradient(14px 10px at 50% 100%,#0000 96%,#000) 50% 0/36px 100% repeat-x;
+  box-shadow:inset 0 -3px 0 #c99a48}
+.valance::after{content:"";position:absolute;left:0;right:0;top:28px;height:3px;background:linear-gradient(90deg,#8e652a,#f3d58d 30%,#b98a3e 55%,#f3d58d 80%,#8e652a);box-shadow:0 1px 2px rgba(0,0,0,.5)}
+.drape{position:absolute;top:20px;bottom:0;width:22px;z-index:2;pointer-events:none;border-radius:0 0 10px 10px;
+  background:linear-gradient(90deg,rgba(0,0,0,.45),transparent 45%,rgba(0,0,0,.4)),repeating-linear-gradient(90deg,#4a0711 0 4px,#7e1527 8px,#a02336 10px,#741223 14px,#4a0711 18px)}
+.drape.l{left:0}.drape.r{right:0}
+.stage{position:relative;width:100%;aspect-ratio:4/3;border-radius:6px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
+  box-shadow:0 0 0 2px #8a6630,0 0 0 5px #170c12,0 20px 48px rgba(0,0,0,.6);background:#0b080b}
+.stage::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(125% 100% at 50% 40%,transparent 60%,rgba(4,2,5,.5) 100%)}
+.stage canvas{position:absolute;display:block}
+#gl{inset:0;width:100%;height:100%}
+#wall{top:0;left:50%;height:100%;aspect-ratio:1;transform:translateX(-50%)}
+.stage.gl #wall{display:none}
+.stage:not(.gl) #gl,.stage:not(.gl) #vbtns{display:none}
+.stage.orbit{cursor:grabbing}.stage.grab{cursor:grab}.stage.move{cursor:move}
+.stage svg{position:absolute;inset:0;z-index:2;width:100%;height:100%;display:block;overflow:visible}
+.knob circle:first-child{filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+.glass{background:rgba(16,10,15,.74);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(226,179,94,.2)}
+.stage .hint{position:absolute;left:50%;top:58px;z-index:4;transform:translateX(-50%);background:rgba(16,10,15,.78);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(226,179,94,.22);color:#f8ecd8;padding:8px 15px;border-radius:999px;font-size:13.5px;pointer-events:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.stage .badge{position:absolute;left:12px;top:12px;background:rgba(16,10,15,.74);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(226,179,94,.2);color:#f8ecd8;padding:6px 12px;border-radius:12px;font:700 17px/1.2 var(--display);pointer-events:none;z-index:4;transform-origin:20% 50%}
+.stage .badge .st{color:#ffcb5a;letter-spacing:1px;margin-left:6px;font-family:var(--font);font-size:15px}
+.stage .badge:empty{display:none}
+.stage .badge{display:flex;align-items:center;gap:7px;overflow:hidden}
+.stage .badge .bsub{font:600 12px/1 var(--font);color:#cdbda6;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.07)}
+.stage .badge .bico{display:grid;color:#ffcb5a}
+.stage .badge svg{position:static;inset:auto;width:18px;height:18px}
+.stage .badge .drain{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,#e4ab52,#ffd98a)}
+.stage.nogl #wall,.stage.nogl .sbtns{display:none}
+.stage.nogl .hint{white-space:normal;text-align:center;top:42%;border-radius:16px;max-width:80%}
+.sbtns{position:absolute;right:10px;top:10px;z-index:4;display:flex;gap:6px}
+.vbtns{position:absolute;left:10px;bottom:10px;z-index:4;display:flex;gap:4px;background:rgba(16,10,15,.74);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(226,179,94,.2);padding:3px;border-radius:13px}
+.vbtns[hidden]{display:none}
+.vbtn{border:0;background:none;color:#eadcc6;border-radius:10px;padding:6px 11px;font-weight:650;font-size:13px;white-space:nowrap}
+.vbtn.on{background:var(--brass);color:#1d1206}
+.vbtn:hover:not(.on){background:rgba(255,255,255,.08)}
+.snapring{animation:snapr .7s ease-out forwards;transform-box:fill-box;transform-origin:center}
+@keyframes snapr{from{opacity:1;transform:scale(.5)}to{opacity:0;transform:scale(1.8)}}
+.sbtn{width:38px;height:38px;border-radius:12px;background:rgba(16,10,15,.74);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(226,179,94,.2);color:#f8ecd8;font-size:18px;font-weight:700;line-height:1}
+.sbtn:disabled{opacity:.35;cursor:default}
+.sbtn:hover:not(:disabled){border-color:rgba(226,179,94,.55)}
+.stage .badge.pop{animation:pop .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.35)}100%{transform:scale(1)}}
+.spark{position:absolute;z-index:4;pointer-events:none;color:#ffcb5a;font-size:18px;animation:spark .9s ease-out forwards}
+@keyframes spark{from{opacity:1;transform:translate(0,0) scale(.6)}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.2)}}
+.coach{position:relative;z-index:4;display:flex;align-items:center;gap:10px;max-width:var(--stageW);margin:8px auto 0;
+  background:#fbf4e6;color:#251b22;border-radius:16px;padding:9px 10px 9px 12px;box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(201,154,72,.35);font-size:14px;line-height:1.35;animation:rise .35s ease-out}
+.coach[hidden]{display:none}
+.coach .cstep{flex:none;background:#a3551a;color:#fff8ec;font:700 12px/1 var(--font);padding:6px 8px;border-radius:999px}
+.coach button{flex:none;border:0;border-radius:10px;padding:7px 11px;font-weight:700;font-size:13px}
+.coach .cbtn{background:#a3551a;color:#fff8ec}
+.coach .cskip{background:#efe3cf;color:#76695f}
+.coach > span:nth-child(2){flex:1}
+@keyframes rise{from{transform:translateY(-6px)}to{transform:none}}
+.cur{position:absolute;top:0;bottom:0;width:51%;z-index:6;pointer-events:none;transition:transform .75s cubic-bezier(.65,.05,.3,1);
+  background:linear-gradient(180deg,rgba(0,0,0,.3),transparent 20%,transparent 78%,rgba(0,0,0,.5)),repeating-linear-gradient(90deg,#4a0711 0 6px,#7a1325 14px,#a42539 18px,#771224 26px,#4a0711 34px)}
+.cur.l{left:0;transform:translateX(-102%);box-shadow:8px 0 18px rgba(0,0,0,.5),inset -3px 0 0 #b98a3e}
+.cur.r{right:0;transform:translateX(102%);box-shadow:-8px 0 18px rgba(0,0,0,.5),inset 3px 0 0 #b98a3e}
+.stage.closed .cur{transform:none}
+@media (prefers-reduced-motion:reduce){.cur{transition:none}.coach,.badge.pop,.spark,.tbtn.pulse,.kitcard.pulse{animation:none}}
+.pulse-ring{animation:ring 1.3s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes ring{from{opacity:.9;transform:scale(.7)}to{opacity:0;transform:scale(1.6)}}
+
+/* ---------- tools ---------- */
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:var(--stageW);margin:10px auto 0;min-height:42px;padding:0 2px}
+.tools .name{font-weight:650;margin-right:auto;min-width:150px;font-family:var(--display);font-size:18px;display:flex;flex-direction:column;line-height:1.15}
+.tools .readout{font:600 12px/1.3 var(--font);color:#d6b27a}
+.tools .muted{color:#b4a594;font-size:13px}
+.tools .grow{flex:1}
+.grp{display:flex;gap:4px}
+.tbtn{border:1px solid #3c2a32;background:linear-gradient(#2b1f26,#1e151b);color:#f5eadb;border-radius:11px;height:38px;min-width:38px;padding:0 10px;font-weight:700;font-size:15px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05);display:inline-flex;align-items:center;justify-content:center}
+.tbtn:hover:not(:disabled){border-color:#86643a;background:linear-gradient(#35262e,#251a21)}
+.tbtn:disabled{opacity:.35;cursor:default}
+.tbtn.wide{padding:0 12px;font-size:14px}
+.tbtn svg{width:16px;height:16px;flex:none;margin-right:6px;color:#e9bf6c}
+.tbtn small{font-size:10.5px;font-weight:600;opacity:.7;margin-left:4px}
+.tbtn.pulse{animation:btnpulse 1.4s ease-in-out infinite}
+@keyframes btnpulse{0%,100%{box-shadow:0 0 0 0 rgba(239,193,106,0)}50%{box-shadow:0 0 0 5px rgba(239,193,106,.45)}}
+
+/* ---------- side panel ---------- */
+aside{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
+.kicker{font:650 11.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--accent)}
+.tgt{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;margin-top:10px}
+.tgt canvas{width:96px;height:96px;border-radius:12px;background:var(--paper);display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.12)}
+.tgt h2{font-size:24px;line-height:1.1}
+.tgt p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.meter{display:flex;align-items:center;gap:14px;margin:14px 0 6px}
+.pct{font:700 44px/1 var(--display);min-width:112px;letter-spacing:-.02em}
+.stars{font-size:23px;letter-spacing:2px;color:var(--star)}
+.stars .off{color:var(--line)}
+.bar{height:10px;border-radius:999px;background:var(--panel2);overflow:hidden;position:relative;margin:4px 0 4px;box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
+.bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--accent),var(--star));border-radius:999px;transition:width .25s}
+.bar b{position:absolute;top:0;bottom:0;width:2px;background:var(--muted);opacity:.5}
+.sub{font-size:13px;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:9px 14px;font-weight:650;display:inline-flex;align-items:center;gap:7px}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn.on{border-color:var(--accent);background:var(--accentSoft)}
+.btn.primary{background:linear-gradient(180deg,var(--accent2),var(--accent));border-color:transparent;color:var(--accentInk);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 14px color-mix(in srgb,var(--accent) 28%,transparent)}
+.btn.primary:hover:not(:disabled){filter:brightness(1.06)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.primary.armed{background:linear-gradient(180deg,#f08a6a,#c2452c);color:#fff8f2;box-shadow:0 0 0 3px color-mix(in srgb,#c2452c 30%,transparent)}
+.peek{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 2px;padding:10px 12px;border-radius:14px;background:var(--panel2);border:1px dashed color-mix(in srgb,var(--accent) 45%,var(--line))}
+.peek .sub{flex:1;min-width:150px}
+.btn.peekbtn{background:var(--panel);border-color:color-mix(in srgb,var(--accent) 55%,var(--line));color:var(--ink)}
+.btn.peekbtn svg{color:var(--accent)}
+.btn.peekbtn.on{background:var(--accentSoft);border-color:var(--accent)}
+.kitcard.done .piece{opacity:.6;cursor:default}
+.kithead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;margin-top:10px}
+.piece{position:relative;border:1px solid var(--line);background:var(--panel2);border-radius:14px;padding:8px 6px 7px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:650;transition:transform .12s,border-color .12s}
+.piece:hover{transform:translateY(-1px);border-color:var(--accent)}
+.piece svg{width:40px;height:40px;display:block;overflow:visible}
+.piece .cut{fill:var(--card);stroke:var(--cardEdge);stroke-width:1.4;stroke-linejoin:round}
+.piece .cutb{fill:#000;opacity:.22}
+.piece small{font-weight:600;color:var(--muted);font-size:11px;line-height:1}
+.piece.on{background:var(--accentSoft);border-color:color-mix(in srgb,var(--accent) 50%,transparent)}
+.piece.on small{color:var(--accent)}
+.piece.sel{box-shadow:0 0 0 2.5px var(--accent)}
+.sztag{position:absolute;top:5px;left:6px;font-size:9.5px;font-weight:750;letter-spacing:.03em;text-transform:uppercase;padding:1px 5px;border-radius:6px;line-height:1.35}
+.sztag.szbig{background:var(--accent);color:var(--accentInk)}
+.sztag.szlittle{background:var(--line);color:var(--muted)}
+.szpick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}
+.szbtn{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:4px 11px;font-weight:650;font-size:13px}
+.szbtn.on{border-color:var(--accent);background:var(--accentSoft);color:var(--accent)}
+.fincap{align-self:center;flex-basis:100%}
+.kitcard.pulse{animation:kitpulse 1.4s ease-in-out infinite}
+@keyframes kitpulse{0%,100%{box-shadow:var(--shadow),0 0 0 0 rgba(228,171,82,0)}50%{box-shadow:var(--shadow),0 0 0 6px rgba(228,171,82,.45)}}
+details summary{cursor:pointer;font-family:var(--display);font-weight:650;font-size:17px}
+.manual ul{padding-left:18px;margin:8px 0;font-size:13.5px}
+.manual li{margin:5px 0}
+.arch{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:10px}
+.arch button{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:8px;text-align:left;font-size:12.5px}
+.arch button:hover{border-color:var(--accent)}
+.arch button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.arch canvas{width:100%;aspect-ratio:1;border-radius:8px;background:var(--paper);display:block;margin-bottom:6px}
+.arch b{display:block;font-size:13px}
+.field{display:flex;gap:8px;margin-top:10px}
+.field input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--panel2)}
+.field input:focus{outline:2px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:1px}
+dialog{border:0;border-radius:22px;padding:0;max-width:min(540px,calc(100vw - 32px));width:100%;background:var(--panel);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 0 0 1px var(--line)}
+dialog::backdrop{background:rgba(8,4,8,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.dlg{padding:22px}
+.dlg h2{font-size:28px;margin-bottom:6px}
+.dlg .row{justify-content:flex-end}
+.explain{width:100%;height:auto;display:block;margin:4px 0 2px;border-radius:14px}
+.steps{margin:12px 0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:8px;margin:10px 0;font-size:14.5px}
+.steps li::before{content:counter(s);width:26px;height:26px;border-radius:50%;background:linear-gradient(180deg,var(--accent2),var(--accent));color:var(--accentInk);display:grid;place-items:center;font-weight:700}
+.lede{color:var(--muted);font-size:14px;margin:6px 0 10px}
+.final{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.final figure{margin:0}
+.final canvas{width:100%;aspect-ratio:1;border-radius:12px;display:block;background:var(--paper);box-shadow:0 2px 10px rgba(0,0,0,.14)}
+.final figcaption{font-size:12px;color:var(--muted);margin-top:4px;text-align:center}
+.big{font:700 34px/1.1 var(--display)}
+.big .st{color:var(--star);font-family:var(--font);font-size:28px}
+pre.share{background:var(--panel2);border-radius:12px;padding:10px 12px;font:13px/1.25 var(--mono);white-space:pre-wrap;margin:10px 0 0}
+.hintnote{margin-top:10px;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--star) 16%,transparent);font-size:13.5px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:200;max-width:calc(100vw - 32px)}
+#toast.show{opacity:1;transform:translateX(-50%)}
+@media (max-width:1000px){main{grid-template-columns:minmax(0,1fr)}.kitcard{order:-1}:root{--stageW:min(640px,100%)}}
+@media (max-width:640px){
+  .top{padding:10px 14px;gap:10px}
+  .brand h1{font-size:22px}
+  .tabs{order:3;width:100%;justify-content:space-between}
+  .tab{flex:1;padding:7px 4px;font-size:13px}
+  main{padding:0 10px 24px;gap:12px}
+  .theatre{padding:8px 8px 10px;border-radius:18px}
+  .proscenium{padding:22px 11px 8px}
+  .valance{height:30px}.valance::after{top:19px}
+  .drape{width:13px;top:14px}
+  .tools{gap:6px}
+  .tbtn{min-width:36px;padding:0 8px}
+  .tbtn.wide{padding:0 9px;font-size:13px}
+  .pct{font-size:38px;min-width:96px}
+  .coach{font-size:13px}
+  .tray{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+  .stage{aspect-ratio:1}
+  .stage .badge{font-size:14px;padding:5px 9px;gap:5px;left:8px;top:8px;max-width:calc(100% - 112px)}
+  .stage .badge .bsub{font-size:10.5px;padding:2px 6px}
+  .stage .badge svg{width:15px;height:15px}
+  .sbtns{right:8px;top:8px}
+  .vbtn{padding:6px 8px;font-size:12.5px}
+  .tools .name{min-width:0;width:100%}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true">
+      <defs>
+        <radialGradient id="bscr" cx=".28" cy=".2" r="1"><stop offset="0" stop-color="#fff1d2"/><stop offset=".7" stop-color="#e2c79b"/><stop offset="1" stop-color="#b99a6c"/></radialGradient>
+        <linearGradient id="bvel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a0812"/><stop offset="1" stop-color="#9b2134"/></linearGradient>
+      </defs>
+      <rect width="42" height="42" rx="12" fill="#150c12"/>
+      <rect x="6.5" y="12.5" width="29" height="23.5" rx="2.5" fill="url(#bscr)" stroke="#c9a052" stroke-width="1.4"/>
+      <path d="M14 36 L26.5 23.5 q3-2.2 4.2 1.6 L33.6 36 Z" fill="#221b2a"/>
+      <circle cx="12.5" cy="18.5" r="2.8" fill="#fff6dc"/><circle cx="12.5" cy="18.5" r="5.5" fill="#ffd27a" opacity=".3"/>
+      <path d="M0 12V0h42v12q-5.25 4.5-10.5 0q-5.25 4.5-10.5 0q-5.25 4.5-10.5 0q-5.25 4.5-10.5 0z" fill="url(#bvel)"/>
+      <path d="M0 10.6q5.25 4.5 10.5 0q5.25 4.5 10.5 0q5.25 4.5 10.5 0q5.25 4.5 10.5 0" fill="none" stroke="#e2b35e" stroke-width="1.2"/>
+    </svg>
+    <div><h1>Shadow Commons</h1><p>You can't draw. You can only cast shadows.</p></div>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Mode"></nav>
+  <button class="iconbtn" id="helpBtn" aria-label="How to play">?</button>
+</header>
+
+<main>
+  <section class="theatre" aria-label="Stage">
+    <div class="proscenium">
+      <div class="valance" aria-hidden="true"></div>
+      <div class="drape l" aria-hidden="true"></div><div class="drape r" aria-hidden="true"></div>
+      <div class="stage closed" id="stage">
+        <canvas id="gl" aria-label="The stage in 3D: a lamp, your cardboard cut-outs and the wall with their shadows"></canvas>
+        <canvas id="wall" width="400" height="400" aria-label="The wall with your shadow"></canvas>
+        <svg id="ov" aria-hidden="true"></svg>
+        <div class="badge" id="badge"></div>
+        <div class="sbtns"><button class="sbtn" data-a="undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>↶</button><button class="sbtn" data-a="redo" aria-label="Redo" title="Redo (Ctrl+Y)" disabled>↷</button></div>
+        <div class="vbtns" id="vbtns" role="group" aria-label="Camera" hidden>
+          <button class="vbtn" data-a="recenter" id="recenter" title="Put the camera back in your seat" hidden>⌖ Reset view</button>
+        </div>
+        <div class="hint" id="hint"></div>
+        <div class="cur l" aria-hidden="true"></div><div class="cur r" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="coach" id="coach" hidden></div>
+    <div class="tools" id="tools"></div>
+  </section>
+  <aside id="side"></aside>
+</main>
+
+<dialog id="help"><div class="dlg">
+  <h2>Shadow Commons</h2>
+  <p class="lede">A lamp shines on a wall. Between them float a few cardboard cut-outs. Arrange them so their <b>shadows</b> make the picture outlined on the wall, without seeing those shadows.</p>
+  <svg class="explain" viewBox="0 0 480 190" role="img" aria-label="Diagram: a cut-out near the wall casts a small sharp shadow; a cut-out near the lamp casts a big blurry shadow">
+    <defs>
+      <radialGradient id="hlg"><stop offset="0" stop-color="#fff6d8"/><stop offset=".3" stop-color="#ffd36b" stop-opacity=".6"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+      <linearGradient id="hblur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e2126" stop-opacity="0"/><stop offset=".16" stop-color="#2e2126"/><stop offset=".84" stop-color="#2e2126"/><stop offset="1" stop-color="#2e2126" stop-opacity="0"/></linearGradient>
+    </defs>
+    <rect width="480" height="190" rx="14" fill="#150d13"/>
+    <path d="M52 92 L436 18 V166 Z" fill="#ffd36b" opacity=".08"/>
+    <rect x="436" y="14" width="22" height="156" rx="3" fill="#efdcb7"/>
+    <path d="M52 92 L436 39 M52 92 L436 145" stroke="#f0bf62" stroke-width="1.6" stroke-dasharray="4 4" opacity=".9"/>
+    <path d="M52 92 L436 73 M52 92 L436 111" stroke="#8fb8ff" stroke-width="1.6" stroke-dasharray="4 4" opacity=".9"/>
+    <rect x="436" y="33" width="22" height="118" fill="url(#hblur)"/>
+    <rect x="436" y="73" width="22" height="38" fill="#2e2126" opacity=".55"/>
+    <rect x="156" y="77" width="9" height="30" rx="2" fill="#c99a66" stroke="#f0bf62" stroke-width="2"/>
+    <rect x="380" y="76" width="9" height="32" rx="2" fill="#c99a66" stroke="#8fb8ff" stroke-width="2"/>
+    <circle cx="52" cy="92" r="34" fill="url(#hlg)"/><circle cx="52" cy="92" r="11" fill="#fff3c4" stroke="#e0a43a" stroke-width="3"/>
+    <path d="M52 0V80" stroke="#0d0907" stroke-width="2"/>
+    <text x="52" y="146" fill="#e9dcc8" font-size="13" font-weight="700" text-anchor="middle">lamp</text>
+    <text x="447" y="184" fill="#e9dcc8" font-size="13" font-weight="700" text-anchor="middle">wall</text>
+    <text x="160" y="136" fill="#f0bf62" font-size="12.5" font-weight="700" text-anchor="middle">near the lamp</text>
+    <text x="160" y="152" fill="#f0bf62" font-size="12.5" text-anchor="middle">big, blurry shadow</text>
+    <text x="384" y="136" fill="#8fb8ff" font-size="12.5" font-weight="700" text-anchor="middle">near the wall</text>
+    <text x="384" y="152" fill="#8fb8ff" font-size="12.5" text-anchor="middle">small, sharp</text>
+  </svg>
+  <ol class="steps">
+    <li><span><b>Tap a cut-out</b> in your kit to hang it on stage. <b>Drag it</b> to slide it side to side and toward or away from the wall. Threads never stretch, so it can't go up or down. The ⟳ knob turns it.</span></li>
+    <li><span><b>Your shadow is hidden</b> and the lamp never moves. Picture where each shadow falls. You get <b>one 5-second look</b> with 👁 Show shadow.</span></li>
+    <li><span>Ready? Take a <b>curtain call</b>. It reveals your shadow and your score, and ends the show. 93% earns ★★★.</span></li>
+  </ol>
+  <p class="lede">Drag empty space to walk around the stage, and scroll there to zoom.</p>
+  <div class="row"><button class="btn primary" id="helpClose">Lights up</button></div>
+</div></dialog>
+<dialog id="resultDlg"><div class="dlg" id="resultBody"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+// ===================== ENGINE · a lamp, a wall, and cut-out shapes between them =====================
+// Wall coordinates are 0..1000 (y down). The lamp hangs LAMP_D in front of the wall.
+// A piece at depth d (0 = touching the wall) casts a shadow scaled by k = LAMP_D / (LAMP_D - d) about the lamp,
+// and because the lamp has a size, its shadow gets softer as k grows. Bigger = blurrier: that's the whole trade-off.
+// In play the lamp is fixed and each cut-out's height is fixed: sliding one toward the lamp grows its shadow AND moves
+// it away from the lamp's level, so size and position have to be judged together.
+const WALL = 1000, LAMP_D = 100, MAX_DEPTH = 64, LAMP_R = 14, RES = 400, NS = 16;
+const kOf = d => LAMP_D / (LAMP_D - d);
+const dOfK = k => LAMP_D * (1 - 1 / k);
+const SAMPLES = Array.from({ length: NS }, (_, i) => { const r = LAMP_R * Math.sqrt((i + .5) / NS), a = i * 2.399963; return [r * Math.cos(a), r * Math.sin(a)]; });
+
+function recenter(pts) {
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  return pts.map(([x, y]) => [Math.round((x - cx) * 10) / 10, Math.round((y - cy) * 10) / 10]);
+}
+const arc = (r, a0, a1, n, cx = 0, cy = 0) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+const regular = (n, r) => Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [r * Math.cos(a), r * Math.sin(a)]; });
+const rect = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+function crescent(R, r, dx) {
+  const x = (R * R - r * r + dx * dx) / (2 * dx), y = Math.sqrt(R * R - x * x);
+  const a = Math.atan2(y, x), b = Math.atan2(y, x - dx);
+  return recenter([...arc(R, a, 2 * Math.PI - a, 40), ...arc(r, 2 * Math.PI - b, b, 30, dx, 0)]);
+}
+const SHAPES = {
+  ball:   { name: "Ball",     poly: arc(55, 0, 2 * Math.PI, 44).slice(0, -1) },
+  pebble: { name: "Pebble",   poly: arc(22, 0, 2 * Math.PI, 28).slice(0, -1) },
+  egg:    { name: "Egg",      poly: Array.from({ length: 44 }, (_, i) => { const a = i * 2 * Math.PI / 44; return [75 * Math.cos(a), 50 * Math.sin(a)]; }) },
+  dome:   { name: "Dome",     poly: recenter(arc(70, Math.PI, 2 * Math.PI, 36)) },
+  tri:    { name: "Triangle", poly: regular(3, 62) },
+  tooth:  { name: "Tooth",    poly: regular(3, 32) },
+  spike:  { name: "Spike",    poly: [[0, -90], [26, 45], [-26, 45]] },
+  sail:   { name: "Sail",     poly: [[-40, -80], [-40, 80], [40, 80]] },
+  block:  { name: "Block",    poly: rect(90, 90) },
+  plank:  { name: "Plank",    poly: rect(26, 180) },
+  stick:  { name: "Stick",    poly: rect(12, 220) },
+  hull:   { name: "Hull",     poly: [[-100, -25], [100, -25], [70, 25], [-70, 25]] },
+  moon:   { name: "Crescent", poly: crescent(60, 48, 26) },
+};
+const SHAPE_KEYS = Object.keys(SHAPES);
+// cut-outs come in three sizes. A Big one near the wall casts a big *sharp* shadow; a Little one has to hang near the
+// lamp to cast the same size, and comes out blurry. Which piece goes where is part of the puzzle.
+const SIZES = [.6, 1, 1.5], SIZE_WORD = ["Little", "", "Big"];
+const szOf = p => p.sz || 1;
+const sizeIdx = sz => sz < .99 ? 0 : sz > 1.01 ? 2 : 1;
+const nameOf = p => { const w = SIZE_WORD[sizeIdx(szOf(p))]; return (w ? w + " " : "") + SHAPES[p.shape].name; };
+const sameKind = (a, b) => a.shape === b.shape && sizeIdx(szOf(a)) === sizeIdx(szOf(b));
+
+// shadow of one piece, for a point on the lamp offset by (ox, oy) from its centre
+function shadowPoly(p, lamp, ox = 0, oy = 0) {
+  const P = SHAPES[p.shape].poly, a = p.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), k = kOf(p.depth), z = szOf(p), f = p.flip ? -z : z;
+  const lx = lamp.x + ox, ly = lamp.y + oy;
+  return P.map(([vx, vy]) => { const x = vx * f, y = vy * z, wx = p.x + x * c - y * s, wy = p.y + x * s + y * c; return [lx + (wx - lx) * k, ly + (wy - ly) * k]; });
+}
+// where a piece's shadow centre lands, and the inverse (used for dragging shadows and authoring targets)
+const shadowCenter = (p, lamp) => { const k = kOf(p.depth); return [lamp.x + (p.x - lamp.x) * k, lamp.y + (p.y - lamp.y) * k]; };
+const placeFromShadow = (cx, cy, depth, lamp) => { const k = kOf(depth); return [lamp.x + (cx - lamp.x) / k, lamp.y + (cy - lamp.y) / k]; };
+
+// ---- rendering: returns darkness per pixel (0 lit .. 1 blocked from the whole lamp) ----
+// Preferred: each cut-out's hard shadow, blurred by its own penumbra. A disc lamp of radius R makes an edge blur
+// 2·R·(k−1) wide on the wall, so a Gaussian with σ = R·(k−1)/2 matches it. Smooth at any size, no stepped copies.
+// Fallback (browsers without canvas filters): average hard shadows cast from points spread over the lamp.
+function makeRenderer(res) {
+  const mk = () => { const c = document.createElement("canvas"); c.width = c.height = res; return c; };
+  const acc = mk(), tmp = mk(), A = acc.getContext("2d", { willReadFrequently: true }), B = tmp.getContext("2d");
+  const sc = res / WALL;
+  A.filter = "blur(2px)"; const BLUR = A.filter === "blur(2px)"; A.filter = "none";
+  function soft(pieces, lamp) {
+    A.globalCompositeOperation = "source-over"; A.globalAlpha = 1; A.filter = "none"; A.fillStyle = "#fff"; A.fillRect(0, 0, res, res);
+    A.fillStyle = "#000";
+    // a fixed drawing order, so the same arrangement always gives the same pixels (and an exact solution scores 100%)
+    const order = pieces.map(p => ({ p, s: SHAPE_KEYS.indexOf(p.shape) * 3 + sizeIdx(szOf(p)), c: shadowCenter(p, lamp) })).sort((a, b) => a.s - b.s || a.c[0] - b.c[0] || a.c[1] - b.c[1]).map(o => o.p);
+    for (const p of order) {
+      const sigma = LAMP_R * (kOf(p.depth) - 1) / 2 * sc, poly = shadowPoly(p, lamp);
+      A.filter = sigma > .2 ? `blur(${sigma.toFixed(2)}px)` : "none";
+      A.beginPath(); poly.forEach(([x, y], i) => i ? A.lineTo(x * sc, y * sc) : A.moveTo(x * sc, y * sc)); A.closePath(); A.fill();
+    }
+    A.filter = "none";
+    const d = A.getImageData(0, 0, res, res).data, out = new Float32Array(res * res);
+    for (let i = 0; i < out.length; i++) out[i] = 1 - d[i * 4] / 255;
+    return out;
+  }
+  const fullBy = new Map();
+  function raw(pieces, lamp, samples) {
+    A.globalCompositeOperation = "source-over"; A.globalAlpha = 1; A.fillStyle = "#000"; A.fillRect(0, 0, res, res);
+    for (const [ox, oy] of samples) {
+      B.globalCompositeOperation = "source-over"; B.fillStyle = "#fff"; B.fillRect(0, 0, res, res);
+      B.globalCompositeOperation = "destination-out"; B.fillStyle = "#000";
+      for (const p of pieces) {
+        const poly = shadowPoly(p, lamp, ox, oy);
+        B.beginPath(); poly.forEach(([x, y], i) => i ? B.lineTo(x * sc, y * sc) : B.moveTo(x * sc, y * sc)); B.closePath(); B.fill();
+      }
+      A.globalCompositeOperation = "lighter"; A.globalAlpha = 1 / samples.length; A.drawImage(tmp, 0, 0);
+    }
+    A.globalAlpha = 1; A.globalCompositeOperation = "source-over";
+    return A.getImageData(0, 0, res, res).data;
+  }
+  // what "fully lit" reads as depends on the browser: n additive layers of 255/n can round to 240–256
+  function darkness(pieces, lamp, samples = SAMPLES) {
+    if (BLUR) return soft(pieces, lamp);
+    let full = fullBy.get(samples.length);
+    if (!full) { full = raw([], { x: 500, y: 500 }, samples)[0] || 255; fullBy.set(samples.length, full); }
+    const d = raw(pieces, lamp, samples), out = new Float32Array(res * res);
+    for (let i = 0; i < out.length; i++) { const v = 1 - d[i * 4] / full; out[i] = v < 0 ? 0 : v > 1 ? 1 : v; }
+    return out;
+  }
+  return { res, darkness, smooth: BLUR };
+}
+
+// soft intersection-over-union: 1.0 means your shadow is exactly the target
+function matchScore(dark, target) {
+  let a = 0, b = 0;
+  for (let i = 0; i < dark.length; i++) { const d = dark[i], t = target[i]; a += d < t ? d : t; b += d > t ? d : t; }
+  return b ? a / b : 0;
+}
+
+// ---- targets: built from the same kit the player gets, so 100% is always reachable ----
+// pieces are authored in shadow space: [shape, shadowX, shadowY, rotation, shadow scale k, flip, cut-out size]
+// extra = spare pieces that aren't in the solution: [shape, size]
+const SL = .6, SB = 1.5;
+const TARGETS = [
+  { id: "sailboat", title: "Sailboat", ico: "⛵", level: "Easy", lamp: [250, 330], pieces: [
+    ["hull", 500, 700, 0, 1, 0, SB], ["stick", 503, 536, 0, 1.2], ["sail", 570, 530, 0, 1, 0, SB], ["sail", 456, 570, 0, 1, 1], ["ball", 790, 250, 0, 2.3, 0, SL]] },
+  { id: "teapot", title: "Teapot", ico: "🫖", level: "Medium", lamp: [520, 300], pieces: [
+    ["egg", 480, 640, 0, 1.07, 0, SB], ["dome", 480, 549, 0, 1], ["pebble", 480, 500, 0, 1], ["spike", 640, 588, 52, 1], ["moon", 364, 636, 0, 1.15], ["plank", 480, 728, 90, 1], ["ball", 752, 442, 0, 1.9, 0, SL]] },
+  { id: "cat", title: "Cat & Moon", ico: "🐈‍⬛", level: "Medium", lamp: [430, 330], pieces: [
+    ["plank", 500, 760, 90, 1.45, 0, SB], ["dome", 480, 687, 0, 1, 0, SB], ["ball", 562, 628, 0, 1], ["tri", 532, 574, -12, 1, 0, SL], ["tri", 592, 574, 12, 1, 0, SL], ["moon", 372, 640, 160, 1], ["pebble", 770, 240, 0, 2.6]] },
+  { id: "rocket", title: "Rocket", ico: "🚀", level: "Easy", lamp: [260, 380], pieces: [
+    ["plank", 500, 560, 0, 1.2, 0, SB], ["spike", 500, 353, 0, 1], ["sail", 437, 660, 0, 1, 1], ["sail", 563, 660, 0, 1], ["tooth", 500, 760, 180, 2.2]] },
+  { id: "taj", title: "Taj Mahal", ico: "🕌", level: "Hard", lamp: [500, 300], extra: [["spike", 1], ["block", SL]], pieces: [
+    ["plank", 500, 790, 90, 4 / 3, 0, SB], ["block", 500, 690, 0, 1.6 / SB, 0, SB], ["dome", 500, 588, 0, 1], ["tooth", 500, 545, 0, 1.6, 0, SL], ["stick", 360, 638, 0, 1.15], ["stick", 640, 638, 0, 1.15]] },
+];
+function targetPieces(T) {
+  const lamp = { x: T.lamp[0], y: T.lamp[1] };
+  return T.pieces.map(([shape, cx, cy, rot, k, flip, sz], i) => {
+    const depth = dOfK(k), [x, y] = placeFromShadow(cx, cy, depth, lamp);
+    return { id: i, shape, sz: sz || 1, x, y, rot, depth, flip: !!flip };
+  });
+}
+// the kit, shuffled into a stable order so the solution isn't simply the kit read top to bottom.
+// Every cut-out hangs on a thread of fixed length (hy = its height in wall units, y down), so in play it only slides
+// side to side and front to back. Solution pieces hang at the designer's height; spares hang a little below the lamp.
+const SPARE_DROP = 120;
+const kitSort = (a, b) => SHAPE_KEYS.indexOf(a.shape) - SHAPE_KEYS.indexOf(b.shape) || a.sz - b.sz || a.hy - b.hy;
+function kitOf(T) {
+  const kit = [...targetPieces(T).map(p => ({ shape: p.shape, sz: p.sz, hy: p.y })), ...(T.extra || []).map(([shape, sz]) => ({ shape, sz: sz || 1, hy: T.lamp[1] + SPARE_DROP }))];
+  return kit.sort(kitSort);
+}
+// ===================== UI =====================
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("sc:" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("sc:" + k, JSON.stringify(v)); } catch (e) {} },
+};
+const STARS = [70, 85, 93];
+const starsOf = pct => STARS.filter(s => pct >= s - 1e-9).length;
+const starStr = n => "★".repeat(n) + "☆".repeat(3 - n);
+const RF = makeRenderer(RES);
+const DRAFT = SAMPLES.filter((_, i) => i % 3 === 0);
+const MAX_STUDIO = 10, KMAX = kOf(MAX_DEPTH), START_K = 1.35;
+const EPOCH = new Date(2026, 10, 27);
+function dayIndex(d = new Date()) { return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / 864e5); }
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const angN = r => ((r % 360) + 360) % 360;
+const TEST = !!window.SC_TEST;
+
+// ---------- targets ----------
+function edgeOf(t) {          // a 2-pixel outline just inside the target
+  const e = new Uint8Array(t.length), R = RES;
+  for (let y = 2; y < R - 2; y++) for (let x = 2; x < R - 2; x++) {
+    const i = y * R + x;
+    if (t[i] > .5 && (t[i - 1] <= .5 || t[i + 1] <= .5 || t[i - R] <= .5 || t[i + R] <= .5 || t[i - 2] <= .5 || t[i + 2] <= .5 || t[i - 2 * R] <= .5 || t[i + 2 * R] <= .5)) e[i] = 1;
+  }
+  return e;
+}
+const TCACHE = new Map();
+function buildTarget(o) { const target = RF.darkness(o.solution, o.lamp); return Object.assign({}, o, { target, edge: edgeOf(target) }); }
+function dailyTarget(i) { const T = TARGETS[((i % TARGETS.length) + TARGETS.length) % TARGETS.length]; return { T, idx: TARGETS.indexOf(T) }; }
+function presetTarget(idx, kind, key, dayNo) {
+  const T = TARGETS[idx];
+  if (!TCACHE.has(idx)) TCACHE.set(idx, buildTarget({ title: T.title, ico: T.ico, level: T.level, lamp: { x: T.lamp[0], y: T.lamp[1] }, kit: kitOf(T), solution: targetPieces(T) }));
+  return Object.assign({}, TCACHE.get(idx), { kind, key, dayNo, idx });
+}
+
+// ---------- studio links ----------
+function encodeStudio(title, lamp, pieces) {
+  const parts = [encodeURIComponent(String(title || "").slice(0, 28)), Math.round(lamp.x).toString(36) + "." + Math.round(lamp.y).toString(36)];
+  for (const p of pieces) parts.push([SHAPE_KEYS.indexOf(p.shape), Math.round(p.x), Math.round(p.y), Math.round(angN(p.rot)), Math.round(p.depth * 10), p.flip ? 1 : 0, sizeIdx(szOf(p))].map(n => n.toString(36)).join("."));
+  return parts.join("~");
+}
+function decodeStudio(str) {
+  try {
+    const parts = String(str).split("~");
+    if (parts.length < 3) return null;
+    const title = decodeURIComponent(parts[0]).slice(0, 28);
+    const [lx, ly] = parts[1].split(".").map(s => parseInt(s, 36));
+    if (!(lx >= 0 && lx <= 1000 && ly >= 0 && ly <= 1000)) return null;
+    const pieces = [];
+    for (const part of parts.slice(2, 2 + MAX_STUDIO)) {
+      const [si, x, y, rot, d10, flip, zi] = part.split(".").map(s => parseInt(s, 36));
+      if (!SHAPE_KEYS[si] || ![x, y, rot, d10].every(Number.isFinite) || Math.abs(x) > 3000 || Math.abs(y) > 3000) return null;
+      pieces.push({ id: pieces.length, shape: SHAPE_KEYS[si], sz: SIZES[zi] || 1, x, y, rot, depth: clamp(d10 / 10, 0, MAX_DEPTH), flip: flip === 1 });   // links made before sizes existed are all regular
+    }
+    return pieces.length ? { title, lamp: { x: lx, y: ly }, pieces } : null;
+  } catch (e) { return null; }
+}
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+
+// ---------- state ----------
+// v5 rules: the lamp never moves, threads never stretch, and in a show your shadow stays hidden. You get ONE short look
+// (PEEK_MS), and the curtain call reveals everything and ends the show. Hints, snapping and the live score are gone:
+// each one told you how close you were. The switches below bring them back for testing ideas.
+const PEEK_MS = 5000, HINTS_ON = false, SNAP_ON = false;
+let MODE = "daily", TGT = null, S = null, SEL = null, SCORE = 0, FIN = null, FRIEND = null;
+let HIST = [], FUT = [], DIRTY = false, DRAFTQ = false, LASTDARK = null, STUDIO_TITLE = "", STUDIO_SZ = SIZES[sizeIdx(store.get("studioSz", 1))];
+let HINT = null, HINTS = [], COACH = null, LIMIT = "", SNAPFX = null;
+let PEEK = { on: false, t0: 0, used: false }, ARMED = 0;
+const stage = $("#stage"), wall = $("#wall"), CTX = wall.getContext("2d"), ov = $("#ov");
+wall.width = wall.height = RES;
+const IMG = CTX.createImageData(RES, RES);
+const snap = () => JSON.stringify({ lamp: S.lamp, pieces: S.pieces });
+const onStage = () => S.pieces.filter(p => p.on);
+const selPiece = () => S.pieces.find(p => p.id === SEL && p.on) || null;
+const XMIN = -150, XMAX = 1150, YMIN = 40, YMAX = 960;
+// hands off the cut-outs while the shadow is showing, and for good once the curtain has fallen
+const locked = () => !!TGT && (PEEK.on || !!FIN);
+function lockMsg() { toast(PEEK.on ? "Hands off while the shadow shows. Just look!" : TGT.kind === "daily" ? "Today's show is over. A new shadow tomorrow." : "This show is over. Tap Try again for another go."); }
+
+function freshState(kit, lamp) { return { lamp: { x: lamp.x, y: lamp.y }, pieces: kit.map(({ shape, sz, hy }, i) => ({ id: i, shape, sz, x: 500, y: hy != null ? hy : 500, rot: 0, depth: 0, flip: false, on: false })) }; }
+const fitsKit = st => !!(st && st.pieces && st.lamp && st.pieces.length === TGT.kit.length && st.pieces.every(p => TGT.kit[p.id] && sameKind(TGT.kit[p.id], p)));
+function load(kind, opts = {}) {
+  endWheel();                 // finish any scroll gesture on the old stage first
+  MODE = kind; SEL = null; HIST = []; FUT = []; HINT = null; ARMED = 0;
+  if (kind === "daily") { const di = dayIndex(), { idx } = dailyTarget(di); TGT = presetTarget(idx, "daily", "d" + di, di + 1); }
+  else if (kind === "archive") { const idx = opts.idx != null ? opts.idx : store.get("archIdx", 0); store.set("archIdx", idx); TGT = presetTarget(idx, "archive", "a" + TARGETS[idx].id); }
+  else if (kind === "friend") { TGT = buildTarget({ kind: "friend", key: "f" + hashStr(FRIEND.code), title: FRIEND.title || "A friend's shadow", ico: "🎭", level: "From a friend", lamp: FRIEND.lamp, kit: FRIEND.pieces.map(p => ({ shape: p.shape, sz: szOf(p), hy: p.y })).sort(kitSort), solution: FRIEND.pieces }); }
+  else if (kind === "studio") TGT = null;
+  if (TGT) {
+    const saved = store.get("st5:" + TGT.key, null);
+    S = fitsKit(saved) ? saved : freshState(TGT.kit, TGT.lamp);
+    S.lamp = { x: TGT.lamp.x, y: TGT.lamp.y };              // the lamp never moves...
+    S.pieces.forEach(p => { p.y = TGT.kit[p.id].hy; });     // ...and every thread is already cut to length
+    FIN = store.get("fin5:" + TGT.key, null); HINTS = HINTS_ON ? store.get("hints5:" + TGT.key, []) : [];
+    if (FIN && !fitsKit(FIN.state)) FIN = null;
+    PEEK = { on: false, t0: 0, used: !!store.get("peek5:" + TGT.key, false) };
+  } else {
+    S = store.get("studio", null) || { lamp: { x: 500, y: 330 }, pieces: [] };
+    S.pieces.forEach((p, i) => { p.id = i; p.on = true; });
+    STUDIO_TITLE = store.get("studioTitle", ""); FIN = null; HINTS = [];
+    PEEK = { on: false, t0: 0, used: false };
+  }
+  TOOLKEY = "";
+  renderSide(); renderTabs(); drawNow();
+  renderCoach();
+}
+function save() { if (TGT) store.set("st5:" + TGT.key, S); else { store.set("studio", S); store.set("studioTitle", STUDIO_TITLE); } }
+
+// ---------- the wall picture ----------
+// A paper screen lit by one bulb: brightness falls off as cos θ / r² from the point nearest the lamp, over mottled,
+// fibrous paper. Real dark shadows on top, and the target as a dashed blue-pencil outline.
+// "Show gaps" adds blue stripes where the target still needs shadow and red where shadow spills outside it.
+const LIGHT = (() => { const t = new Float32Array(256 * 3); for (let i = 0; i < 256; i++) { const f = i / 255; t[i * 3] = 255 * Math.pow(f, .5); t[i * 3 + 1] = 237 * Math.pow(f, .85); t[i * 3 + 2] = 201 * Math.pow(f, 1.35); } return t; })();
+const PAPER = (() => {
+  let s = 99991; const r = () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296;
+  const acc = new Float32Array(RES * RES), g = new Int8Array(RES * RES);
+  const layer = (cell, amp) => {           // smooth value noise: the mottling of handmade paper
+    const n = Math.ceil(RES / cell) + 2, v = Array.from({ length: n * n }, r);
+    for (let y = 0; y < RES; y++) for (let x = 0; x < RES; x++) {
+      const fx = x / cell, fy = y / cell, x0 = fx | 0, y0 = fy | 0, tx = fx - x0, ty = fy - y0, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+      const a = v[y0 * n + x0], b = v[y0 * n + x0 + 1], c = v[(y0 + 1) * n + x0], d = v[(y0 + 1) * n + x0 + 1];
+      acc[y * RES + x] += ((a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy - .5) * amp;
+    }
+  };
+  layer(46, 8); layer(12, 4);
+  for (let i = 0; i < acc.length; i++) acc[i] += (r() - .5) * 4;
+  for (let k = 0; k < 240; k++) {          // a few long fibres
+    let x = r() * RES, y = r() * RES; const a = r() * Math.PI * 2, len = 6 + r() * 20, sg = r() < .5 ? -3 : 2.4;
+    for (let j = 0; j < len; j++) { const xi = x | 0, yi = y | 0; if (xi >= 0 && yi >= 0 && xi < RES && yi < RES) acc[yi * RES + xi] += sg; x += Math.cos(a + j * .05); y += Math.sin(a + j * .05); }
+  }
+  for (let i = 0; i < acc.length; i++) g[i] = Math.max(-12, Math.min(12, Math.round(acc[i])));
+  return g;
+})();
+// vis scales the shadows: 0 while they're hidden, 1 during the one look and after the curtain call
+function compose(ctx, img, dark, lamp, guide, vis = 1) {
+  const d = img.data, t = guide ? TGT.target : null, e = guide ? TGT.edge : null, fit = false;
+  const lx = lamp.x / WALL * RES, ly = lamp.y / WALL * RES, ih = 1 / Math.pow(900 / WALL * RES, 2);
+  for (let y = 0, i = 0; y < RES; y++) {
+    const vy = (y / RES - .5) * 2, vy4 = vy * vy * vy * vy;
+    for (let x = 0; x < RES; x++, i++) {
+      const dx = x - lx, dy = y - ly, q = 1 + (dx * dx + dy * dy) * ih, vx = (x / RES - .5) * 2;
+      const f = (.17 + .83 / (q * Math.sqrt(q))) * (1 - .07 * (vx * vx * vx * vx + vy4));
+      const li = (f * 255 | 0) * 3, g = PAPER[i];
+      let r = LIGHT[li] + g, gg = LIGHT[li + 1] + g, b = LIGHT[li + 2] + g * .8;
+      const dk = vis && dark[i] * vis;
+      if (t && t[i] > .5) { const a = fit ? (((x + y) & 7) < 3 ? .46 : .2) * (1 - dk) : .08 * (1 - dk); r += (86 - r) * a; gg += (136 - gg) * a; b += (222 - b) * a; }
+      const v = dk * .95;
+      r += (24 - r) * v; gg += (21 - gg) * v; b += (32 - b) * v;
+      if (fit && t && dk > .2 && t[i] < .2) { const s = .5 * dk; r += (210 - r) * s; gg += (60 - gg) * s; b += (40 - b) * s; }
+      if (e && e[i] && ((x + y) % 10 < 6)) { r += (46 - r) * .84; gg += (98 - gg) * .84; b += (198 - b) * .84; }
+      const o = i * 4; d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function requestDraw(draft) { DRAFTQ = !!draft; if (!DIRTY) { DIRTY = true; requestAnimationFrame(drawNow); } }
+function drawNow() {
+  DIRTY = false;
+  const dark = RF.darkness(onStage(), S.lamp, DRAFTQ && !RF.smooth ? DRAFT : SAMPLES);
+  LASTDARK = dark;
+  if (TGT) SCORE = matchScore(dark, TGT.target) * 100;    // kept privately: nobody sees it until the curtain call
+  paintWall();
+  if (GL) sync3D();
+  render3D(); renderTools(); renderMeter();
+  if (!DRAFTQ && TGT && HINTS_ON && HINT != null && hintDone(HINT)) { HINT = null; toast("That's the spot!"); renderSide(); if (GL) sync3D(); render3D(); }
+}
+function paintWall() { compose(CTX, IMG, LASTDARK, S.lamp, !!TGT, shadowVis()); if (GL) WALLTEX.needsUpdate = true; }
+
+// ---------- the one look ----------
+function shadowVis() {
+  if (!TGT || FIN) return 1;
+  if (!PEEK.on) return 0;
+  const t = performance.now() - PEEK.t0;          // fades up quickly, holds, then the lights go down
+  return clamp(Math.min(t / 300, (PEEK_MS - t) / 700), 0, 1);
+}
+function startPeek() {
+  if (!TGT || FIN || PEEK.used || PEEK.on || !onStage().length) return;
+  endWheel(); endHold(); DRAG = null; PINCH = null; stage.classList.remove("move", "orbit");
+  PEEK = { on: true, t0: performance.now(), used: true }; store.set("peek5:" + TGT.key, true);
+  SEL = null; renderSide(); drawNow();
+  const tok = PEEK;
+  const step = () => {                   // ~30 fps on a timer, so the lights still go down in a background tab
+    if (PEEK !== tok) return;
+    if (performance.now() - tok.t0 >= PEEK_MS) { endPeek(); return; }
+    paintWall(); render3D(); renderBadge();
+    setTimeout(step, 33);
+  };
+  setTimeout(step, 16);
+}
+function endPeek() {
+  if (!PEEK.on) return;
+  PEEK = { on: false, t0: 0, used: true };
+  renderSide(); drawNow(); toast("Lights down. Your shadow is hidden again.");
+}
+const bbox = poly => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of poly) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return [x0, y0, x1, y1]; };
+function physPoly(p) {      // the cut-out itself, in wall coordinates (it hangs at its own depth)
+  const P = SHAPES[p.shape].poly, a = p.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), z = szOf(p), f = p.flip ? -z : z;
+  return P.map(([vx, vy]) => { const x = vx * f, y = vy * z; return [p.x + x * c - y * s, p.y + x * s + y * c]; });
+}
+const polyPath = poly => "M" + poly.map(([x, y]) => x.toFixed(1) + " " + y.toFixed(1)).join("L") + "Z";
+
+// ---------- the 3D stage ----------
+// The 3D scene is the real geometry: the wall is the plane z = 0 (wall units, y up), the lamp hangs D3 in front of it,
+// and a cut-out at depth d floats at z = d/LAMP_D·D3. Projecting from the lamp through that cut-out lands exactly on the
+// shadow the engine computes (k = LAMP_D/(LAMP_D − d)), so the wall texture *is* what this scene's lamp would cast.
+// Lighting is linear with filmic tone mapping; the wall picture is shown untouched (it already carries the lamplight).
+const D3 = 900, FOV = 34 * Math.PI / 180, CAMDEF = { yaw: .55, pitch: .42, dist: 2300 };
+const LAMPVIEW = false;      // Lamp's view (the camera at the bulb) is switched off for now: it made lining up too easy
+const SHADOW_DRAG = false;   // in 3D you move the cut-outs, not their shadows
+// The camera never comes within 20° of square-on to the wall, sideways or up and down: a straight-on view lines the
+// cut-outs up against the outline almost like the lamp does. Dragging across the middle swings you to the other side.
+const YAW_MIN = 20 * Math.PI / 180, YAW_MAX = 1.05, PITCH_MIN = 20 * Math.PI / 180, PITCH_MAX = .95, DIST_MIN = 1500, DIST_MAX = 4600;
+function setYaw(raw) { raw = clamp(raw, -YAW_MAX, YAW_MAX); CAM.yaw = Math.abs(raw) >= YAW_MIN ? raw : (CAM.yaw < 0 ? -YAW_MIN : YAW_MIN); }
+const zOf = depth => depth / LAMP_D * D3;
+let GL = false, RENDERER = null, SCENE, CAMERA, WALLTEX, LAMPG, LAMPHIT, LAMPLIGHT, CORD, HINTCARD, RC, NDC, KRAFT = null, EDGEMAT = null;
+const MESH = new Map();
+const CAM = { yaw: CAMDEF.yaw, pitch: CAMDEF.pitch, dist: CAMDEF.dist, t: 0, goal: 0, anim: false };
+const V3 = (wx, wy, z = 0) => new THREE.Vector3(wx, WALL - wy, z);
+const lin = hex => new THREE.Color(hex).convertSRGBToLinear();
+const rng = seed => { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+function canvasTex(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; }
+// ---- procedural materials ----
+function kraftTex() {          // brown cardboard: fibres and specks, drawn wrapped so it tiles
+  return canvasTex(256, 256, (x, w, h) => {
+    const r = rng(11);
+    x.fillStyle = "#96744e"; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1600; i++) { x.fillStyle = r() < .55 ? `rgba(92,58,30,${(r() * .2).toFixed(3)})` : `rgba(242,212,168,${(r() * .17).toFixed(3)})`; x.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 1.6); }
+    for (let i = 0; i < 180; i++) {
+      const a = r() * Math.PI, l = 6 + r() * 24, px = r() * w, py = r() * h;
+      x.strokeStyle = `rgba(${r() < .5 ? "84,52,26" : "238,208,162"},${(r() * .14).toFixed(3)})`; x.lineWidth = .6 + r();
+      for (const [ox, oy] of [[0, 0], [-w, 0], [0, -h], [-w, -h]]) { x.beginPath(); x.moveTo(px + ox, py + oy); x.lineTo(px + ox + Math.cos(a) * l, py + oy + Math.sin(a) * l); x.stroke(); }
+    }
+  });
+}
+function floorTex() {          // stage boards running toward the wall: grain, end joints, dark gaps
+  return canvasTex(1024, 1024, (x, w, h) => {
+    const r = rng(7), n = 8, pw = w / n, tones = [[62, 39, 24], [71, 45, 28], [56, 35, 22], [77, 50, 31], [66, 42, 26]];
+    for (let i = 0; i < n; i++) {
+      const base = tones[Math.floor(r() * tones.length)];
+      for (let y = -Math.floor(r() * 500); y < h;) {
+        const len = 360 + r() * 520, j = (r() - .5) * 16;
+        x.fillStyle = `rgb(${base[0] + j | 0},${base[1] + j * .7 | 0},${base[2] + j * .5 | 0})`; x.fillRect(i * pw, y, pw, len);
+        for (let k = 0; k < 34; k++) {
+          const gx = i * pw + 3 + r() * (pw - 6);
+          x.strokeStyle = `rgba(${r() < .62 ? "28,15,7" : "160,108,64"},${(.04 + r() * .08).toFixed(3)})`; x.lineWidth = .8 + r() * 1.8;
+          x.beginPath(); x.moveTo(gx, y); x.bezierCurveTo(gx + (r() - .5) * 12, y + len * .3, gx + (r() - .5) * 12, y + len * .7, gx + (r() - .5) * 6, y + len); x.stroke();
+        }
+        x.fillStyle = "rgba(8,4,2,.6)"; x.fillRect(i * pw, y + len - 2, pw, 2);
+        y += len;
+      }
+      x.fillStyle = "rgba(8,4,2,.7)"; x.fillRect(i * pw + pw - 2, 0, 2, h);
+      x.fillStyle = "rgba(255,220,180,.05)"; x.fillRect(i * pw, 0, 2, h);
+    }
+  });
+}
+function velvetTex() {         // a grey nap pattern; the material colour makes it crimson
+  return canvasTex(256, 512, (x, w, h) => {
+    const r = rng(3), g = x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#8c8c8c"); g.addColorStop(.55, "#d2d2d2"); g.addColorStop(1, "#a8a8a8"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 320; i++) { x.fillStyle = `rgba(${r() < .5 ? "0,0,0" : "255,255,255"},${(r() * .07).toFixed(3)})`; x.fillRect(r() * w, 0, 1 + r() * 3, h); }
+  });
+}
+function walnutTex() {
+  return canvasTex(512, 64, (x, w, h) => {
+    const r = rng(5); x.fillStyle = "#553624"; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) { x.strokeStyle = `rgba(${r() < .7 ? "40,22,12" : "190,140,95"},${(.08 + r() * .12).toFixed(3)})`; x.lineWidth = .7 + r() * 1.6; const y = r() * h; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(w * .3, y + (r() - .5) * 8, w * .7, y + (r() - .5) * 8, w, y + (r() - .5) * 4); x.stroke(); }
+  });
+}
+function drape(w, h, folds, amp, color, map) {   // a curtain with real folds, so the lamp picks out each one
+  const g = new THREE.PlaneGeometry(w, h, folds * 10, 1), pos = g.attributes.position, r = rng(folds * 31 + 7), ph = Array.from({ length: 3 }, () => r() * 6.28);
+  for (let i = 0; i < pos.count; i++) { const u = (pos.getX(i) / w + .5) * folds * Math.PI * 2; pos.setZ(i, amp * (Math.sin(u + ph[0]) + .32 * Math.sin(u * 2.3 + ph[1]) + .18 * Math.sin(u * 4.1 + ph[2]))); }
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: lin(color), map, roughness: .9, metalness: 0 }));
+}
+function glowSprite(size, rgba, opacity) {
+  const t = canvasTex(128, 128, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); rgba.forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, w, w); });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  s.scale.set(size, size, 1); return s;
+}
+function setup3D() {
+  if (typeof THREE === "undefined") return false;
+  try { RENDERER = new THREE.WebGLRenderer({ canvas: $("#gl"), antialias: true }); } catch (e) { return false; }
+  RENDERER.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  RENDERER.outputEncoding = THREE.sRGBEncoding; RENDERER.toneMapping = THREE.ACESFilmicToneMapping; RENDERER.toneMappingExposure = 1.15;
+  const aniso = RENDERER.capabilities.getMaxAnisotropy();
+  SCENE = new THREE.Scene(); SCENE.background = new THREE.Color(0x09070a); SCENE.fog = new THREE.Fog(lin(0x09070a), 3800, 8200);
+  CAMERA = new THREE.PerspectiveCamera(34, 4 / 3, 5, 20000);
+  RC = new THREE.Raycaster(); NDC = new THREE.Vector2();
+  // a dim, cool house light so the dark parts aren't pure black, and the warm tungsten lamp doing the real work
+  SCENE.add(new THREE.HemisphereLight(lin(0x6a7fc8), lin(0x1c120c), .32));
+  LAMPLIGHT = new THREE.PointLight(lin(0xffd9ab), 1.8, 4800, 1.4); SCENE.add(LAMPLIGHT);
+  // the screen: our shadow picture, untouched by tone mapping
+  WALLTEX = new THREE.CanvasTexture(wall); WALLTEX.encoding = THREE.sRGBEncoding; WALLTEX.minFilter = THREE.LinearFilter; WALLTEX.generateMipmaps = false; WALLTEX.anisotropy = aniso;
+  const wm = new THREE.Mesh(new THREE.PlaneGeometry(WALL, WALL), new THREE.MeshBasicMaterial({ map: WALLTEX, toneMapped: false })); wm.position.set(500, 500, 0); SCENE.add(wm);
+  // a walnut frame with a gilt bead
+  const wt = walnutTex(), walnut = new THREE.MeshStandardMaterial({ map: wt, roughness: .5, metalness: 0 });
+  const gilt = new THREE.MeshStandardMaterial({ color: lin(0xc9a052), roughness: .38, metalness: .45 });
+  [[500, 1028, 1112, 56, 44], [-28, 514, 56, 1028, 44], [1028, 514, 56, 1028, 44]].forEach(([x, y, w, h, d]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), walnut); b.position.set(x, y, 0); SCENE.add(b); });
+  [[500, 1002, 1008, 5], [-2, 500, 5, 1004], [1002, 500, 5, 1004]].forEach(([x, y, w, h]) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 8), gilt); b.position.set(x, y, 22); SCENE.add(b); });
+  // velvet: a deep, folded back curtain
+  const vel = velvetTex(); vel.wrapS = THREE.RepeatWrapping; vel.repeat.set(8, 1);
+  const back = drape(4400, 2800, 40, 15, 0x5a0b18, vel); back.position.set(500, 1400, -70); SCENE.add(back);
+  // the stage floor: glossy boards that catch a pool of lamplight
+  const ft = floorTex(); ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(7, 6.3); ft.anisotropy = aniso;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(3800, 3400), new THREE.MeshStandardMaterial({ map: ft, roughness: .34, metalness: 0 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.set(500, 0, 1500); SCENE.add(floor);
+  // a soft contact shadow where the screen stands on the boards
+  const ao = new THREE.Mesh(new THREE.PlaneGeometry(1260, 170), new THREE.MeshBasicMaterial({ map: canvasTex(4, 64, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(0,0,0,.7)"); g.addColorStop(.35, "rgba(0,0,0,.25)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h); }), transparent: true, depthWrite: false }));
+  ao.rotation.x = -Math.PI / 2; ao.position.set(500, .8, 85); SCENE.add(ao);
+  // the lamp: a bare bulb in a brass socket on a fabric cord. Hotter than white, so tone mapping keeps it blown out.
+  LAMPG = new THREE.Group(); SCENE.add(LAMPG);
+  const glass = new THREE.MeshBasicMaterial({ color: new THREE.Color(5.5, 4.4, 3) });
+  const bulb = new THREE.Mesh(new THREE.LatheGeometry([[0, -17], [7, -16], [12, -12], [14.5, -6], [14.6, 0], [12.4, 6], [8.5, 11], [6.6, 15], [6.6, 19]].map(([a, b]) => new THREE.Vector2(a, b)), 28), glass);
+  const brass = new THREE.MeshStandardMaterial({ color: lin(0xb48d4c), roughness: .4, metalness: .35 });
+  const socket = new THREE.Mesh(new THREE.CylinderGeometry(7.6, 7.6, 18, 24), brass); socket.position.y = 27;
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 7.6, 7, 24), brass); collar.position.y = 39.5;
+  CORD = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 1, 8), new THREE.MeshStandardMaterial({ color: lin(0x17110d), roughness: .95 }));
+  const core = glowSprite(120, [[0, "rgba(255,250,232,1)"], [.25, "rgba(255,222,150,.6)"], [1, "rgba(255,190,90,0)"]], 1);
+  const halo = glowSprite(460, [[0, "rgba(255,214,140,.55)"], [.3, "rgba(255,180,90,.18)"], [1, "rgba(255,150,60,0)"]], .9);
+  const haze = glowSprite(1700, [[0, "rgba(255,200,130,.22)"], [.45, "rgba(255,170,90,.06)"], [1, "rgba(255,140,60,0)"]], 1);
+  LAMPHIT = new THREE.Mesh(new THREE.SphereGeometry(50, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
+  LAMPG.add(bulb, socket, collar, CORD, haze, halo, core, LAMPHIT);
+  // a hint shows the card where the cut-out itself hangs (only when you ask for one)
+  HINTCARD = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: lin(0xffd36b), dashSize: 10, gapSize: 7, toneMapped: false }));
+  SCENE.add(HINTCARD);
+  return true;
+}
+function makeCut(shape) {      // corrugated kraft board: textured faces, pale cut edges, hung on a fine black thread
+  if (!KRAFT) { KRAFT = kraftTex(); KRAFT.wrapS = KRAFT.wrapT = THREE.RepeatWrapping; KRAFT.repeat.set(1 / 170, 1 / 170); KRAFT.anisotropy = 4; EDGEMAT = new THREE.MeshStandardMaterial({ color: lin(0xdcc29a), roughness: .95 }); }
+  const P = SHAPES[shape].poly, sh = new THREE.Shape(P.map(([x, y]) => new THREE.Vector2(x, -y)));
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: 6, bevelEnabled: false, curveSegments: 1 });
+  geo.translate(0, 0, -3);
+  const mat = new THREE.MeshStandardMaterial({ map: KRAFT, roughness: .92, metalness: 0, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geo, [mat, EDGEMAT]);
+  const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(P.map(([x, y]) => new THREE.Vector3(x, -y, 3.6))), new THREE.LineBasicMaterial({ color: lin(0xffc45e), toneMapped: false }));
+  line.visible = false; mesh.add(line);
+  const thread = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: lin(0x0b0807), transparent: true, opacity: .8 }));
+  SCENE.add(mesh, thread);
+  return { mesh, mat, line, thread };
+}
+const keyOf = p => p.id + ":" + p.shape;
+function setGeo(obj, pts) { obj.geometry.dispose(); obj.geometry = new THREE.BufferGeometry(); obj.geometry.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); obj.geometry.computeBoundingSphere(); }
+function sync3D() {
+  const sp = selPiece(), Lw = V3(S.lamp.x, S.lamp.y, D3), keep = new Set();
+  LAMPG.position.copy(Lw); LAMPLIGHT.position.copy(Lw);
+  const h = 2800 - Lw.y - 43; CORD.scale.y = Math.max(1, h); CORD.position.y = 43 + h / 2;
+  for (const p of onStage()) {
+    const key = keyOf(p); keep.add(key);
+    let m = MESH.get(key); if (!m) { m = makeCut(p.shape); MESH.set(key, m); }
+    const z = Math.max(zOf(p.depth), 4) + 3, sel = !!sp && p.id === sp.id;
+    m.mesh.position.set(p.x, WALL - p.y, z); m.mesh.rotation.set(0, 0, -p.rot * Math.PI / 180); m.mesh.scale.set((p.flip ? -1 : 1) * szOf(p), szOf(p), 1);
+    m.mat.emissive.setHex(sel ? 0x2a1600 : 0x000000); m.line.visible = sel; m.sel = sel;
+    m.mesh.visible = m.thread.visible = true;
+    let top = null; for (const v of physPoly(p)) if (!top || v[1] < top[1]) top = v;      // the thread runs up from its highest point
+    setGeo(m.thread, [top[0], WALL - top[1], z, top[0], 2800, z]);
+  }
+  for (const [key, m] of MESH) if (!keep.has(key)) m.mesh.visible = m.thread.visible = false;
+  HINTCARD.userData.on = HINT != null && !!TGT;
+  if (HINTCARD.userData.on) {
+    const q = TGT.solution[HINT], [hx, hy] = shadowCenter(q, TGT.lamp), [px, py] = placeFromShadow(hx, hy, q.depth, S.lamp), z = Math.max(zOf(q.depth), 4) + 8;
+    const pts = []; physPoly({ ...q, x: px, y: py }).forEach(([x, y]) => pts.push(x, WALL - y, z)); setGeo(HINTCARD, pts); HINTCARD.computeLineDistances();
+  }
+}
+const SM = t => t * t * (3 - 2 * t);
+function camPose(aspect) {
+  // a square (phone) stage sees less from side to side, so the camera stands a little further back to keep the lamp in view
+  const tg = new THREE.Vector3(470, 480, 250), cp = Math.cos(CAM.pitch), dist = CAM.dist * Math.max(1, Math.min(1.25, 1.22 / aspect));
+  const pos = new THREE.Vector3(tg.x + dist * Math.sin(CAM.yaw) * cp, tg.y + dist * Math.sin(CAM.pitch), tg.z + dist * Math.cos(CAM.yaw) * cp);
+  const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(pos, tg, new THREE.Vector3(0, 1, 0)));
+  const t = Math.tan(FOV / 2);
+  return { pos, q, f: [-t * aspect, t * aspect, t, -t] };
+}
+function lampPose(aspect) {     // standing at the lamp, looking straight at the wall: the frustum is framed on the wall
+  const lx = S.lamp.x, ly = WALL - S.lamp.y, m = 26;
+  let x0 = -m, x1 = WALL + m, y0 = -m, y1 = WALL + m;
+  const w = x1 - x0, h = y1 - y0;
+  if (w / h < aspect) { const ex = (h * aspect - w) / 2; x0 -= ex; x1 += ex; } else { const ey = (w / aspect - h) / 2; y0 -= ey; y1 += ey; }
+  return { pos: new THREE.Vector3(lx, ly, D3), q: new THREE.Quaternion(), f: [(x0 - lx) / D3, (x1 - lx) / D3, (y1 - ly) / D3, (y0 - ly) / D3] };
+}
+function applyCam() {
+  const w = stage.clientWidth || 4, h = stage.clientHeight || 3, aspect = w / h, A = camPose(aspect), B = lampPose(aspect), t = SM(CAM.t), n = CAMERA.near;
+  CAMERA.position.lerpVectors(A.pos, B.pos, t);
+  CAMERA.quaternion.copy(A.q).slerp(B.q, t);
+  const f = A.f.map((v, i) => v + (B.f[i] - v) * t);
+  CAMERA.projectionMatrix.makePerspective(f[0] * n, f[1] * n, f[2] * n, f[3] * n, n, CAMERA.far);
+  CAMERA.projectionMatrixInverse.copy(CAMERA.projectionMatrix).invert();
+  CAMERA.updateMatrixWorld(true);
+}
+const isLamp = () => !GL || CAM.t > .5;
+const camHome = () => Math.abs(CAM.yaw - CAMDEF.yaw) < .01 && Math.abs(CAM.pitch - CAMDEF.pitch) < .01 && Math.abs(CAM.dist - CAMDEF.dist) < 1;
+function render3D() {
+  if (GL) {
+    const w = stage.clientWidth, h = stage.clientHeight, pr = RENDERER.getPixelRatio();
+    if (w && (RENDERER.domElement.width !== Math.round(w * pr) || RENDERER.domElement.height !== Math.round(h * pr))) RENDERER.setSize(w, h, false);
+    applyCam();
+    const t = SM(CAM.t), ghost = t > .5;
+    LAMPG.visible = t < .45;
+    HINTCARD.visible = !!HINTCARD.userData.on && t < .5;
+    for (const m of MESH.values()) {
+      if (!m.mesh.visible) continue;
+      m.mat.transparent = t > 0; m.mat.opacity = 1 - .9 * t; m.mat.depthWrite = !ghost; m.thread.visible = t < .3;
+    }
+    RENDERER.render(SCENE, CAMERA);
+    document.querySelectorAll(".vbtn[data-v]").forEach(b => b.classList.toggle("on", (b.dataset.v === "lamp") === (CAM.goal === 1)));
+    const rc = $("#recenter"); rc.hidden = CAM.goal === 1 || camHome();
+    $("#vbtns").hidden = !LAMPVIEW && rc.hidden;
+  }
+  drawOverlay();
+}
+let RENDERQ = false;
+function requestRender() { if (!RENDERQ) { RENDERQ = true; requestAnimationFrame(() => { RENDERQ = false; render3D(); }); } }
+function setView(v, instant) {
+  if (!GL || (v === "lamp" && !LAMPVIEW)) return;
+  CAM.goal = v === "lamp" ? 1 : 0;
+  if (instant || TEST) { CAM.t = CAM.goal; render3D(); return; }
+  if (CAM.anim) return;
+  CAM.anim = true; let last = performance.now();
+  const step = now => { const dt = Math.min(64, now - last); last = now; const dir = Math.sign(CAM.goal - CAM.t); CAM.t = clamp(CAM.t + dir * dt / 750, 0, 1); if (CAM.t === CAM.goal) CAM.anim = false; render3D(); if (CAM.anim) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+// screen ↔ world (stage pixels)
+const VW = () => stage.clientWidth, VH = () => stage.clientHeight;
+function scr(v) { const q = v.clone().project(CAMERA); return [(q.x + 1) / 2 * VW(), (1 - q.y) / 2 * VH()]; }
+function flatBox() { const side = Math.min(VW(), VH()); return [(VW() - side) / 2, 0, side]; }
+function wallScr(wx, wy) { if (GL) return scr(V3(wx, wy, 0)); const [l, t, s] = flatBox(); return [l + wx / WALL * s, t + wy / WALL * s]; }
+function rayAt(sx, sy) { NDC.set(sx / VW() * 2 - 1, -(sy / VH()) * 2 + 1); RC.setFromCamera(NDC, CAMERA); return RC.ray; }
+function planeAt(sx, sy, z) {   // where the pointer ray meets the plane parallel to the wall at depth z, in wall coordinates
+  if (!GL) { const [l, t, s] = flatBox(); return [(sx - l) / s * WALL, (sy - t) / s * WALL]; }
+  const r = rayAt(sx, sy), dz = r.direction.z; if (Math.abs(dz) < 1e-6) return null;
+  const k = (z - r.origin.z) / dz; if (k < 0) return null;
+  return [r.origin.x + r.direction.x * k, WALL - (r.origin.y + r.direction.y * k)];
+}
+const pieceScr = p => isLamp() ? wallScr(...shadowCenter(p, S.lamp)) : scr(V3(p.x, p.y, zOf(p.depth)));
+function pick3D(sx, sy) {
+  SCENE.updateMatrixWorld(); rayAt(sx, sy);
+  const objs = [], who = new Map();      // the lamp is fixed now, so only cut-outs can be picked up
+  for (const p of onStage()) { const m = MESH.get(keyOf(p)); if (m) { objs.push(m.mesh); who.set(m.mesh, p); } }
+  const hits = RC.intersectObjects(objs, false);
+  if (hits.length) return { kind: "piece", p: who.get(hits[0].object) };
+  let best = null, bd = 14;          // thin sticks are hard to hit: accept near misses on screen
+  for (const p of onStage()) { const pts = physPoly(p).map(([x, y]) => scr(V3(x, y, zOf(p.depth)))); for (let i = 0; i < pts.length; i++) { const d = segDist(sx, sy, pts[i], pts[(i + 1) % pts.length]); if (d < bd) { bd = d; best = p; } } }
+  return best ? { kind: "piece", p: best } : null;
+}
+// Slide a cut-out across the stage so it follows the pointer: side to side (x) and front to back (depth), never up or
+// down. We solve the screen move against how one unit of x and one unit of depth look on screen at the cut-out.
+function slideBy(p, dx, dy) {
+  const z = zOf(p.depth), s = 40, A = scr(V3(p.x, p.y, z)), X = scr(V3(p.x + s, p.y, z)), Z = scr(V3(p.x, p.y, z + s));
+  const ax = (X[0] - A[0]) / s, ay = (X[1] - A[1]) / s, bx = (Z[0] - A[0]) / s, by = (Z[1] - A[1]) / s, det = ax * by - ay * bx;
+  if (Math.abs(det) < 1e-5) return;
+  const u = (dx * by - dy * bx) / det, v = (ax * dy - ay * dx) / det;      // world units along x, and out toward the lamp
+  p.x = clamp(p.x + u, XMIN, XMAX);
+  setDepthUI(p, p.depth + v / D3 * LAMP_D);
+}
+
+// ---------- handles drawn over the stage ----------
+const KNOB = "#efc16a";
+const ICO_ROT = (x, y) => `<path d="M${x - 7} ${y - 3}a8 8 0 1 1 2.4 8.8" fill="none" stroke="${KNOB}" stroke-width="2.6" stroke-linecap="round"/><path d="M${x - 11} ${y - 7}l4 5 5 -4" fill="none" stroke="${KNOB}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+const ICO_SIZE = (x, y) => `<path d="M${x - 6} ${y + 6}L${x + 6} ${y - 6}M${x - 6} ${y + 6}h5M${x - 6} ${y + 6}v-5M${x + 6} ${y - 6}h-5M${x + 6} ${y - 6}v5" fill="none" stroke="${KNOB}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+const knob = (h, x, y, ico, cursor, label) => `<g data-h="${h}" class="knob" style="cursor:${cursor}"><circle cx="${x}" cy="${y}" r="17" fill="#1a1219" fill-opacity=".88" stroke="${KNOB}" stroke-width="2.2"/>${ico}<circle cx="${x}" cy="${y}" r="26" fill="transparent"/>${label ? `<title>${label}</title>` : ""}</g>`;
+function drawOverlay() {
+  if (!S) return;             // nothing loaded (no 3D in this browser)
+  const w = VW(), h = VH(), p = locked() ? null : selPiece(), cl = (v, a, b) => clamp(v, a, b);
+  ov.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  let s = `<g style="pointer-events:none">`;
+  if (HINTS_ON && HINT != null && TGT) { const hp = shadowPoly(TGT.solution[HINT], TGT.lamp).map(([x, y]) => wallScr(x, y)); s += `<path d="${polyPath(hp)}" fill="#ffd36b" fill-opacity=".2" stroke="#ffd36b" stroke-width="3" stroke-dasharray="9 6"/>`; }
+  if (SNAPFX && performance.now() - SNAPFX.t < 800) s += `<circle class="snapring" cx="${SNAPFX.x}" cy="${SNAPFX.y}" r="34" fill="none" stroke="#7ee0a0" stroke-width="5"/>`;
+  s += `</g>`;
+  if (p && GL && !CAM.anim) {        // the only handle: a turn knob above the cut-out. No guides, no labels.
+    const pts = physPoly(p).map(([x, y]) => scr(V3(x, y, zOf(p.depth)))), [x0, y0, x1] = bbox(pts);
+    const rx = cl((x0 + x1) / 2 + 30, 24, w - 24), ry = cl(y0 - 28, 24, h - 24);
+    s += knob("rot", rx, ry, ICO_ROT(rx, ry), "grab", "Turn");
+  }
+  ov.innerHTML = s;
+  const hint = $("#hint"), n = S ? onStage().length : 0;
+  hint.textContent = LIMIT || (!n ? (TGT ? "Tap a cut-out in your kit to put it on stage" : "Add a cut-out from the studio shelf") : "");
+  hint.style.display = (LIMIT || !n) && !(COACH != null && !LIMIT) ? "" : "none";
+}
+
+// ---------- tools ----------
+// where it hangs, in stage terms (the lamp is 3 m from the wall); what that does to the shadow is for the player to see
+const readout = p => p.depth < .05 ? "touching the wall" : `hangs ${Math.round(p.depth * 3)} cm from the wall`;
+const ICO_BULB = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6a4.6 4.6 0 0 0-2.7 8.3c.5.4.8.9.8 1.5v.6h3.8v-.6c0-.6.3-1.1.8-1.5A4.6 4.6 0 0 0 8 1.6zM6.2 13.4h3.6M6.7 15h2.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+const ICO_WALL = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h12v11H2zM2 6.2h12M2 9.8h12M6 2.5v3.7M10 6.2v3.6M6 9.8v3.7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
+let TOOLKEY = "";
+function renderTools() {
+  const lk = locked(), p = lk ? null : selPiece(), el = $("#tools");
+  const key = (lk ? (PEEK.on ? "L" : "F") : p ? "p" + p.id + p.shape + szOf(p) : "n" + onStage().length) + (TGT ? "t" : "s");
+  updateUndo();
+  if (key === TOOLKEY) { const r = $("#readout"); if (r && p) r.textContent = readout(p); return; }
+  TOOLKEY = key;
+  if (lk) { el.innerHTML = `<span class="muted grow">${PEEK.on ? "Look closely: the lights go down in a moment. Drag empty space to look around." : "The curtain has fallen. Your shadow is on the wall for good."}</span>`; return; }
+  if (!p) { el.innerHTML = `<span class="muted grow">${onStage().length ? "Tap a cut-out to pick it up, then drag it across the stage: side to side, and toward or away from the wall. Drag empty space to look around." : TGT ? "Your cut-outs wait in the kit." : "Add cut-outs from the studio shelf."}</span>`; return; }
+  el.innerHTML = `<span class="name">${nameOf(p)}<span class="readout" id="readout">${readout(p)}</span></span>
+    ${TGT ? "" : `<span class="grp"><button class="tbtn wide" data-t="resize" title="Swap for a different-size cut-out">${["S", "M", "L"][sizeIdx(szOf(p))]}<small>size</small></button><button class="tbtn" data-t="raise" aria-label="Raise" title="Shorter thread (Page Up)">⤒</button><button class="tbtn" data-t="lower" aria-label="Lower" title="Longer thread (Page Down)">⤓</button></span>`}
+    <span class="grp"><button class="tbtn" data-t="rotL" aria-label="Turn left 15°" title="Turn left (Q)">⟲</button><button class="tbtn" data-t="rotR" aria-label="Turn right 15°" title="Turn right (E)">⟳</button><button class="tbtn" data-t="flip" aria-label="Flip" title="Flip (F)">⇋</button></span>
+    <span class="grp"><button class="tbtn wide" data-t="towall" title="Slide it back toward the wall (↑ or W)">${ICO_WALL}Toward wall</button><button class="tbtn wide" data-t="tolamp" title="Slide it out toward the lamp (↓ or S)">${ICO_BULB}Toward lamp</button></span>
+    <button class="tbtn" data-t="off" title="Back to the kit (Delete)">${TGT ? "To kit" : "Remove"}</button>`;
+}
+function updateUndo() { const lk = locked(); document.querySelectorAll(".sbtn[data-a=undo]").forEach(b => b.disabled = lk || !HIST.length); document.querySelectorAll(".sbtn[data-a=redo]").forEach(b => b.disabled = lk || !FUT.length); }
+
+// ---------- side panel ----------
+function thumb(canvas, dark) {
+  const x = canvas.getContext("2d"), im = x.createImageData(RES, RES);
+  for (let i = 0; i < dark.length; i++) { const v = dark[i] * .95, o = i * 4; im.data[o] = 241 + (24 - 241) * v; im.data[o + 1] = 226 + (21 - 226) * v; im.data[o + 2] = 198 + (32 - 198) * v; im.data[o + 3] = 255; }
+  canvas.width = canvas.height = RES; x.putImageData(im, 0, 0);
+}
+function iconPath(shape, size, cx, cy, rot = 0, flip = false) {
+  const P = SHAPES[shape].poly, m = Math.max(...P.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y)))), k = size / 2 / m, a = rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  return "M" + P.map(([x, y]) => { x *= flip ? -1 : 1; return (cx + (x * c - y * s) * k).toFixed(1) + " " + (cy + (x * s + y * c) * k).toFixed(1); }).join("L") + "Z";
+}
+const ICON_PX = [19, 28, 37];      // Little / regular / Big, so the kit shows the sizes at a glance
+const cutIcon = (shape, sz = 1) => { const s = ICON_PX[sizeIdx(sz)]; return `<svg viewBox="0 0 40 40" aria-hidden="true"><path class="cutb" d="${iconPath(shape, s, 21.6, 21.6)}"/><path class="cut" d="${iconPath(shape, s, 20, 20)}"/></svg>`; };
+const sizeTag = sz => { const i = sizeIdx(sz); return i === 1 ? "" : `<span class="sztag ${i ? "szbig" : "szlittle"}">${SIZE_WORD[i]}</span>`; };
+function pieceChip(p) {
+  const sel = p.id === SEL && p.on;
+  return `<button class="piece ${p.on ? "on" : ""} ${sel ? "sel" : ""}" data-piece="${p.id}" aria-label="${nameOf(p)}">${sizeTag(szOf(p))}${cutIcon(p.shape, szOf(p))}${SHAPES[p.shape].name}<small>${p.on ? "on stage ✓" : "tap to place"}</small></button>`;
+}
+function renderSide() {
+  const side = $("#side");
+  let h = "";
+  if (MODE === "archive") h += `<section class="card"><div class="kicker">All shadows · practice</div><div class="arch">${TARGETS.map((T, i) => { const b = store.get("fin5:a" + T.id, null); return `<button class="${TGT && TGT.idx === i ? "on" : ""}" data-arch="${i}"><canvas data-thumb="${i}"></canvas><b>${T.ico} ${T.title}</b>${T.level}<span data-ab="${T.id}">${b ? ` · ${Math.floor(b.pct)}%` : ""}</span></button>`; }).join("")}</div></section>`;
+  if (TGT) {
+    const kick = TGT.kind === "daily" ? `Day ${TGT.dayNo} · ${new Date().toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })} · ${TGT.level}` : TGT.kind === "friend" ? "A friend's challenge" : `Practice · ${TGT.level}`;
+    h += `<section class="card"><div class="kicker">${esc(kick)}</div>
+      <div class="tgt"><canvas id="tgtThumb"></canvas><div><h2>${TGT.ico} ${esc(TGT.title)}</h2><p>Cast this silhouette with the ${TGT.kit.length} cut-outs in your kit. Its outline is dashed on the wall. The lamp is fixed, and your shadow stays hidden.</p></div></div>
+      <div id="meter"></div>
+      ${HINTS_ON ? `<div class="row"><button class="btn" data-a="hint" title="Show where one cut-out goes">💡 ${HINT != null ? "Next hint" : "Hint"}</button></div>` : ""}
+      ${HINTS_ON && HINT != null ? `<div class="hintnote" id="hintNote">💡 The gold outline shows where the <b>${nameOf(TGT.solution[HINT])}</b>'s shadow goes.</div>` : ""}
+      <div class="row" id="finRow"></div></section>
+      <section class="card kitcard ${locked() ? "done" : ""}"><div class="kithead"><h3>Your kit</h3><span class="sub">${onStage().length} of ${S.pieces.length} on stage</span></div><div class="tray">${S.pieces.slice().sort((a, b) => a.id - b.id).map(pieceChip).join("")}</div></section>`;
+  } else {
+    h += `<section class="card"><div class="kicker">Studio</div><h2 style="margin:6px 0 4px">Make your own shadow</h2>
+      <p class="lede">Up to ${MAX_STUDIO} cut-outs, no target, and here you see your shadow as you go. Set each thread's length with ⤒ ⤓, give it a name, and challenge a friend: they get the same cut-outs on the same threads, with their shadow hidden.</p>
+      <div class="szpick" role="radiogroup" aria-label="Size of new cut-outs"><span class="sub">New cut-outs:</span>${SIZES.map((z, i) => `<button class="szbtn ${sizeIdx(STUDIO_SZ) === i ? "on" : ""}" role="radio" aria-checked="${sizeIdx(STUDIO_SZ) === i}" data-sz="${i}">${["Little", "Regular", "Big"][i]}</button>`).join("")}</div>
+      <div class="tray">${SHAPE_KEYS.map(k => `<button class="piece" data-add="${k}" aria-label="Add ${nameOf({ shape: k, sz: STUDIO_SZ })}">${sizeTag(STUDIO_SZ)}${cutIcon(k, STUDIO_SZ)}${SHAPES[k].name}<small>+ add</small></button>`).join("")}</div>
+      <div class="field"><input id="studioTitle" maxlength="28" placeholder="Name it (e.g. My dog)" value="${esc(STUDIO_TITLE)}" aria-label="Name of your shadow"></div>
+      <div class="row"><button class="btn primary" data-a="challenge">Challenge a friend</button><button class="btn" data-a="save">Save image</button><button class="btn" data-a="clear">Clear</button></div>
+      <div id="linkOut"></div></section>`;
+  }
+  h += `<details class="card manual"><summary>How shadows work</summary><ul>
+    <li><b>Closer to the lamp = bigger and blurrier.</b> A cut-out touching the wall casts a sharp, real-size shadow. Halfway to the lamp its shadow is twice the size, with soft edges, because the bulb isn't a single point.</li>
+    <li><b>Threads don't stretch.</b> ${TGT ? "Every cut-out hangs at a fixed height. Drag it (or scroll on it, or use <b>Toward lamp / Toward wall</b>) to slide it side to side and front to back." : "In the studio you set each thread's length with ⤒ ⤓. Whoever takes your challenge can't change it."}</li>
+    <li><b>Cut-outs come in sizes.</b> A <b>Big</b> one near the wall casts a big, crisp shadow. A <b>Little</b> one has to hang near the lamp to cast the same size, and comes out fuzzy. Pick the right piece for each part.</li>
+    <li><b>The lamp never moves, and your shadow is hidden.</b> Picture where it falls. You get <b>one ${PEEK_MS / 1000}-second look</b>. The curtain call reveals your shadow and your score, and ends the show.</li>
+    <li><b>Your score</b> is how closely your shadow matches the outline, pixel by pixel. Spill outside costs as much as gaps inside. ★ 70% · ★★ 85% · ★★★ 93%.</li>
+    <li><b>Keys:</b> ← → side to side · ↑ ↓ (or W/S) toward the wall / lamp · Q/E turn · F flip${TGT ? "" : " · Page Up/Down raise / lower"} · Delete back to kit · Ctrl+Z undo.</li></ul></details>`;
+  side.innerHTML = h;
+  if (TGT) thumb($("#tgtThumb"), TGT.target);
+  side.querySelectorAll("[data-thumb]").forEach(c => { const i = +c.dataset.thumb; thumb(c, presetTarget(i, "archive", "a" + TARGETS[i].id).target); });
+  renderMeter(); renderCoach();
+}
+const ICO_EYE = `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M1.8 10S5 4.2 10 4.2 18.2 10 18.2 10 15 15.8 10 15.8 1.8 10 1.8 10z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.9" fill="currentColor"/></svg>`;
+function renderBadge() {
+  const bd = $("#badge"); if (!bd) return;
+  if (!TGT) { bd.innerHTML = ""; return; }
+  if (FIN) { bd.innerHTML = `${Math.floor(FIN.pct)}%<span class="st">${starStr(starsOf(FIN.pct))}</span>`; return; }
+  if (PEEK.on) {
+    const left = clamp(PEEK_MS - (performance.now() - PEEK.t0), 0, PEEK_MS);
+    bd.innerHTML = `<span class="bico">${ICO_EYE}</span>Shadow showing<span class="bsub">${Math.ceil(left / 1000)}</span><i class="drain" style="width:${(left / PEEK_MS * 100).toFixed(1)}%"></i>`;
+    return;
+  }
+  bd.innerHTML = `Shadow hidden<span class="bsub">${PEEK.used ? "look used" : "1 look left"}</span>`;
+}
+function renderMeter() {
+  renderBadge();
+  const m = $("#meter"), fr = $("#finRow"); if (!m || !TGT) return;
+  const n = onStage().length;
+  if (FIN) {
+    const st = starsOf(FIN.pct);
+    m.innerHTML = `<div class="meter"><div class="pct">${Math.floor(FIN.pct)}%</div><div><div class="stars" aria-label="${st} of 3 stars">${"★".repeat(st)}<span class="off">${"★".repeat(3 - st)}</span></div><div class="sub">Final · ${FIN.n} piece${FIN.n === 1 ? "" : "s"} · ${FIN.peeked ? "with one look" : "without looking 🙈"}</div></div></div>`;
+    if (fr) fr.innerHTML = `<button class="btn primary" data-a="showres">🎭 See the result</button>`
+      + (TGT.kind === "daily" ? `<span class="sub fincap">That's today's show. A new shadow tomorrow.</span>` : `<button class="btn" data-a="again">↺ Try again</button>`);
+    return;
+  }
+  m.innerHTML = `<div class="peek"><button class="btn peekbtn ${PEEK.on ? "on" : ""}" data-a="peek" ${!PEEK.used && n ? "" : "disabled"}>${ICO_EYE}${PEEK.on ? "Showing…" : PEEK.used ? "Look used" : "Show shadow"}</button>
+    <span class="sub">${PEEK.on ? "Hands off. Just look!" : PEEK.used ? "You've had your one look. Trust your eye." : n ? `One look, ${PEEK_MS / 1000} seconds. Save it for when it counts.` : "Hang a cut-out first."}</span></div>`;
+  const armed = ARMED > Date.now();
+  if (fr) fr.innerHTML = `<button class="btn primary ${armed ? "armed" : ""}" data-a="curtain" ${n && !PEEK.on ? "" : "disabled"}>🎭 ${armed ? "Sure? Tap again" : "Curtain call"}</button><button class="btn" data-a="reset" ${PEEK.on ? "disabled" : ""}>Reset</button>`
+    + `<span class="sub fincap">${!n ? "Put a cut-out on stage first" : armed ? "This reveals your shadow and ends the show. No changes after." : "Reveals your shadow and your score, and ends the show"}</span>`;
+}
+function renderTabs() {
+  const tabs = [["daily", "Today's shadow"], ["archive", "All shadows"], ["studio", "Studio"]];
+  if (FRIEND) tabs.splice(1, 0, ["friend", "Friend's"]);
+  $("#tabs").innerHTML = tabs.map(([m, l]) => `<button class="tab ${MODE === m ? "on" : ""}" data-mode="${m}">${l}</button>`).join("");
+}
+function celebrate(st) {
+  const bd = $("#badge"); bd.classList.remove("pop"); void bd.offsetWidth; bd.classList.add("pop");
+  const r = bd.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+  for (let i = 0; i < 7; i++) {
+    const sp = document.createElement("span"), a = i / 7 * Math.PI * 2;
+    sp.className = "spark"; sp.textContent = "★";
+    sp.style.left = (r.left - sr.left + r.width / 2) + "px"; sp.style.top = (r.top - sr.top + r.height / 2 - 10) + "px";
+    sp.style.setProperty("--dx", Math.cos(a) * 46 + "px"); sp.style.setProperty("--dy", Math.sin(a) * 46 + "px");
+    stage.appendChild(sp); setTimeout(() => sp.remove(), 950);
+  }
+}
+
+// ---------- first-play coach ----------
+const COACH_STEPS = [
+  { ev: "place", html: "Tap a cut-out in <b>your kit</b> to hang it on stage." },
+  { ev: "move", html: "<b>Drag it</b> across the stage: side to side, and toward or away from the wall. Its thread never changes length." },
+  { ev: null, html: `The lamp is fixed and <b>your shadow is hidden</b>. Picture where it falls. You get <b>one ${PEEK_MS / 1000}-second look</b>, then a curtain call reveals all.`, btn: "Got it" },
+];
+function startCoach(step = 0) { if (!TGT) return; COACH = step; if (COACH === 0 && onStage().length) COACH = 1; TOOLKEY = ""; renderCoach(); drawNow(); }
+function endCoach() { COACH = null; store.set("coach5", "done"); renderCoach(); drawOverlay(); }
+function coachEvent(ev) {
+  if (COACH == null) return;
+  const j = COACH_STEPS.findIndex((st, i) => i >= COACH && st.ev === ev);
+  if (j < 0) return;
+  COACH = j + 1; store.set("coach5", COACH); renderCoach();
+}
+function renderCoach() {
+  const el = $("#coach"), kit = document.querySelector(".kitcard");
+  if (kit) kit.classList.toggle("pulse", COACH === 0 && !!TGT);
+  if (COACH == null || !TGT) { el.hidden = true; el.innerHTML = ""; return; }
+  const st = COACH_STEPS[COACH];
+  el.hidden = false;
+  el.innerHTML = `<span class="cstep">${COACH + 1}/${COACH_STEPS.length}</span><span>${st.html}</span>${st.btn ? `<button class="cbtn" data-a="coachEnd">${st.btn}</button>` : `<button class="cskip" data-a="coachEnd" aria-label="Skip the tips">Skip</button>`}`;
+}
+
+// ---------- hints and snapping ----------
+const ROUND = { ball: 1, pebble: 1 };
+function poseDist(a, la, b, lb) {     // how far apart two shadows are: mean distance from each corner to the nearest corner of the other
+  if (!sameKind(a, b)) return 1e9;
+  if (ROUND[a.shape]) b = { ...b, rot: a.rot, flip: a.flip };
+  const A = shadowPoly(a, la), B = shadowPoly(b, lb);
+  const one = (X, Y) => { let s = 0; for (const [x, y] of X) { let m = 1e18; for (const [u, v] of Y) { const d = (x - u) * (x - u) + (y - v) * (y - v); if (d < m) m = d; } s += Math.sqrt(m); } return s / X.length; };
+  return Math.max(one(A, B), one(B, A));
+}
+const missFor = q => Math.min(1e9, ...onStage().map(p => poseDist(p, S.lamp, q, TGT.lamp)));
+const hintDone = i => missFor(TGT.solution[i]) < 4;
+function nextHint() {
+  if (!TGT) return;
+  let worst = -1, wv = 4;
+  TGT.solution.forEach((q, i) => { const m = missFor(q) - (i === HINT ? .01 : 0); if (m > wv) { wv = m; worst = i; } });
+  if (worst < 0) { HINT = null; toast("Every cut-out is in place. Nudge with the arrow keys to fine-tune."); renderSide(); drawNow(); return; }
+  HINT = worst;
+  if (!HINTS.includes(worst)) { HINTS.push(worst); store.set("hints4:" + TGT.key, HINTS); }
+  renderSide(); drawNow();
+}
+function trySnap(p) {        // a close fit clicks into the designer's exact pose (off: it told you you were close)
+  if (!SNAP_ON || !TGT || !p || !p.on) return false;
+  for (const q of TGT.solution) {
+    const d = poseDist(p, S.lamp, q, TGT.lamp);
+    if (d < .6 || d > 13) continue;
+    if (onStage().some(o => o !== p && poseDist(o, S.lamp, q, TGT.lamp) < .6)) continue;
+    const [qx, qy] = shadowCenter(q, TGT.lamp);
+    p.depth = q.depth; if (!ROUND[p.shape]) { p.rot = q.rot; p.flip = q.flip; } setShadow(p, qx, qy);
+    const [sx, sy] = wallScr(qx, qy); SNAPFX = { x: sx, y: sy, t: performance.now() }; setTimeout(requestRender, 820);
+    toast("Snapped into place ✓");
+    return true;
+  }
+  return false;
+}
+
+// ---------- editing ----------
+function commit(before) { if (before !== snap()) { HIST.push(before); if (HIST.length > 80) HIST.shift(); FUT = []; save(); } }
+function restore(str) { const o = JSON.parse(str); S.lamp = o.lamp; S.pieces = o.pieces; if (!selPiece()) SEL = null; save(); renderSide(); drawNow(); }
+function undo() { if (locked()) return; if (HIST.length) { FUT.push(snap()); restore(HIST.pop()); } }
+function redo() { if (locked()) return; if (FUT.length) { HIST.push(snap()); restore(FUT.pop()); } }
+function toTop(p) { S.pieces = S.pieces.filter(q => q !== p).concat(p); }
+// put a shadow's centre at (cx, cy) by moving the cut-out in its own plane (studio and test helper: it changes height)
+function setShadow(p, cx, cy) { [p.x, p.y] = placeFromShadow(clamp(cx, -60, 1060), clamp(cy, -60, 1060), p.depth, S.lamp); }
+// slide toward the lamp or the wall: the cut-out keeps its place across the stage and its height, so its shadow moves
+function setDepth(p, d) { p.depth = clamp(d, 0, MAX_DEPTH); }
+function lift(p, dy) { p.y = clamp(p.y + dy, YMIN, YMAX); }    // studio only: a shorter or longer thread
+function setDepthUI(p, d) {   // depth change from a gesture: say so when it hits a limit
+  setDepth(p, d);
+  LIMIT = d <= 0 ? "It's touching the wall" : d >= MAX_DEPTH ? "As close to the lamp as it can go" : "";
+  coachEvent("depth");
+}
+function stepSize(p, bigger, f) { setDepthUI(p, dOfK(clamp(kOf(p.depth) * (bigger ? f : 1 / f), 1, KMAX))); }
+function placePiece(p) {
+  if (locked()) { lockMsg(); return; }
+  const before = snap(), n = onStage().length;
+  p.on = true; p.rot = 0; p.depth = dOfK(START_K); p.flip = false;
+  p.x = 500 + ((n * 47) % 160) - 80;
+  if (!TGT) p.y = 470 + ((n * 83) % 120) - 60;       // in a show every thread is already cut to length
+  toTop(p); SEL = p.id; commit(before); renderSide(); drawNow(); coachEvent("place");
+}
+function select(id) { if (locked()) { lockMsg(); return; } SEL = id; const p = selPiece(); if (p) toTop(p); renderSide(); drawNow(); }
+function edit(fn, snapAfter) { if (locked()) { lockMsg(); return; } const p = selPiece(); if (!p) return; const before = snap(); fn(p); if (snapAfter) trySnap(p); commit(before); requestDraw(false); }
+function takeOff(p) {
+  if (locked()) { lockMsg(); return; }
+  const before = snap();
+  if (TGT) p.on = false; else { S.pieces = S.pieces.filter(q => q !== p); S.pieces.forEach((q, i) => q.id = i); }
+  SEL = null; commit(before); renderSide(); drawNow();
+}
+
+// ---------- pointer on the stage ----------
+function inPoly(x, y, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+function segDist(x, y, [ax, ay], [bx, by]) { const dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - ax - t * dx, y - ay - t * dy); }
+function hitPiece(x, y, tol = 26) {    // which shadow is at wall point (x, y); thin ones accept near misses
+  const on = onStage();
+  for (let i = on.length - 1; i >= 0; i--) if (inPoly(x, y, shadowPoly(on[i], S.lamp))) return on[i];
+  let best = null, bd = tol;
+  for (const p of on) { const poly = shadowPoly(p, S.lamp); for (let i = 0; i < poly.length; i++) { const d = segDist(x, y, poly[i], poly[(i + 1) % poly.length]); if (d < bd) { bd = d; best = p; } } }
+  return best;
+}
+const local = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+let DRAG = null, PINCH = null;
+const PTRS = new Map();
+function grab(p) { if (p.id !== SEL) { SEL = p.id; toTop(p); renderSide(); } }
+stage.addEventListener("pointerdown", e => {
+  if (e.target.closest("#coach, .sbtns, .vbtns") || !GL) return;
+  endWheel();
+  const [sx, sy] = local(e); PTRS.set(e.pointerId, [sx, sy]);
+  try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+  e.preventDefault();
+  const lk = locked();
+  if (PTRS.size === 2) {
+    const [a, b] = [...PTRS.values()], p = lk ? null : (DRAG && DRAG.p) || selPiece(), d0 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, a0 = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    PINCH = p ? { p, before: DRAG && DRAG.before || snap(), d0, a0, k0: kOf(p.depth), r0: p.rot } : { zoom: true, d0, dist0: CAM.dist };
+    DRAG = null; return;
+  }
+  if (PTRS.size > 2) return;
+  const h = e.target.closest("[data-h]"), before = snap(), p = selPiece();
+  if (h && !lk) {
+    if (h.dataset.h === "rot" && p) { const [cx, cy] = pieceScr(p); DRAG = { kind: "rot", before, p, cx, cy, a0: Math.atan2(sy - cy, sx - cx), r0: p.rot }; }
+    return;
+  }
+  const hit = pick3D(sx, sy);
+  if (hit && !lk) { const q = hit.p; grab(q); DRAG = { kind: "obj", before, p: q, lx: sx, ly: sy }; stage.classList.add("move"); drawNow(); return; }
+  // anything else (empty space, the wall, the lamp, or a cut-out you can't touch right now) looks around; a tap there puts the cut-out down
+  DRAG = { kind: "orbit", x0: sx, y0: sy, yaw0: CAM.yaw, pitch0: CAM.pitch, nudge: hit && lk };
+  stage.classList.add("orbit");
+});
+stage.addEventListener("pointermove", e => {
+  const [sx, sy] = local(e);
+  if (!PTRS.has(e.pointerId)) { if (GL && !e.buttons) stage.classList.toggle("grab", !locked() && !!pick3D(sx, sy)); return; }
+  PTRS.set(e.pointerId, [sx, sy]);
+  if (PINCH && PTRS.size >= 2) {
+    const [a, b] = [...PTRS.values()], d = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    if (PINCH.zoom) { CAM.dist = clamp(PINCH.dist0 * PINCH.d0 / d, DIST_MIN, DIST_MAX); requestRender(); return; }
+    setDepthUI(PINCH.p, dOfK(clamp(PINCH.k0 * d / PINCH.d0, 1, KMAX)));
+    PINCH.p.rot = angN(Math.round(PINCH.r0 + (ang - PINCH.a0) * 180 / Math.PI));
+    requestDraw(true); return;
+  }
+  if (!DRAG) return;
+  const D = DRAG;
+  if (D.kind === "orbit") { setYaw(D.yaw0 - (sx - D.x0) * .006); CAM.pitch = clamp(D.pitch0 + (sy - D.y0) * .005, PITCH_MIN, PITCH_MAX); D.moved = D.moved || Math.hypot(sx - D.x0, sy - D.y0) > 4; requestRender(); return; }
+  if (D.kind === "obj") { slideBy(D.p, sx - D.lx, sy - D.ly); D.lx = sx; D.ly = sy; coachEvent("move"); }
+  else if (D.kind === "rot") { let r = D.r0 + (Math.atan2(sy - D.cy, sx - D.cx) - D.a0) * 180 / Math.PI; r = e.shiftKey ? Math.round(r / 15) * 15 : Math.round(r); D.p.rot = angN(r); }
+  D.moved = true; requestDraw(true);
+});
+function endPtr(e) {
+  PTRS.delete(e.pointerId);
+  stage.classList.remove("move", "orbit");
+  if (PINCH) { if (PTRS.size < 2) { const P = PINCH; PINCH = null; LIMIT = ""; if (P.p) { trySnap(P.p); commit(P.before); requestDraw(false); } } return; }
+  if (!DRAG) return;
+  const D = DRAG; DRAG = null; LIMIT = "";
+  if (D.kind === "orbit") { if (!D.moved && D.nudge) lockMsg(); else if (!D.moved && SEL != null) { SEL = null; renderSide(); drawNow(); } return; }
+  if (D.p) trySnap(D.p);
+  commit(D.before); requestDraw(false);
+}
+stage.addEventListener("pointerup", endPtr); stage.addEventListener("pointercancel", endPtr);
+// the wheel: on a cut-out it slides that cut-out toward the lamp (up) or the wall (down); anywhere else it zooms the camera.
+// Once a scroll has started on a cut-out it stays with it, even if the cut-out slides out from under the pointer.
+const WHEEL = { before: null, t: null, p: null };
+stage.addEventListener("wheel", e => {
+  e.preventDefault();
+  if (!GL) return;
+  let p = WHEEL.p && WHEEL.p.on ? WHEEL.p : null;
+  if (!p && !locked()) { const hit = pick3D(...local(e)); if (hit) { p = hit.p; grab(p); } }
+  if (!p) { CAM.dist = clamp(CAM.dist * (e.deltaY > 0 ? 1.08 : 1 / 1.08), DIST_MIN, DIST_MAX); requestRender(); return; }
+  if (!WHEEL.before) { WHEEL.before = snap(); WHEEL.p = p; }
+  stepSize(p, e.deltaY < 0, 1.025); requestDraw(true);
+  clearTimeout(WHEEL.t); WHEEL.t = setTimeout(endWheel, 350);
+}, { passive: false });
+function endWheel() {        // a scroll gesture is one undo step; it ends after a pause, or as soon as you touch anything else
+  clearTimeout(WHEEL.t); if (!WHEEL.before) return;
+  const p = WHEEL.p, before = WHEEL.before; WHEEL.before = null; WHEEL.p = null; LIMIT = "";
+  if (p && p.on) trySnap(p); commit(before); requestDraw(false);
+}
+if (window.ResizeObserver) new ResizeObserver(() => render3D()).observe(stage); else addEventListener("resize", () => render3D());
+
+// tools: single taps take a big step; holding Toward lamp / Toward wall (or, in the studio, Raise / Lower) keeps going
+const STEPS = {
+  tolamp: (p, tap) => stepSize(p, true, tap ? 1.06 : 1.018), towall: (p, tap) => stepSize(p, false, tap ? 1.06 : 1.018),
+  raise: (p, tap) => lift(p, tap ? -12 : -4), lower: (p, tap) => lift(p, tap ? 12 : 4),
+};
+let HOLD = null;
+$("#tools").addEventListener("pointerdown", e => {
+  const b = e.target.closest("[data-t]"), p = selPiece(); if (!b || !p || !STEPS[b.dataset.t] || locked()) return;
+  const fn = STEPS[b.dataset.t];
+  HOLD = { before: snap(), p, repeated: false };
+  HOLD.timer = setTimeout(() => { HOLD.repeated = true; HOLD.iv = setInterval(() => { fn(HOLD.p, false); requestDraw(true); }, 45); }, 380);
+});
+function endHold() { if (!HOLD) return; clearTimeout(HOLD.timer); clearInterval(HOLD.iv); if (HOLD.repeated) { trySnap(HOLD.p); commit(HOLD.before); LIMIT = ""; requestDraw(false); } else HOLD = null; }
+["pointerup", "pointercancel", "pointerleave"].forEach(t => $("#tools").addEventListener(t, endHold));
+$("#tools").addEventListener("click", e => {
+  const b = e.target.closest("[data-t]"); if (!b) return;
+  const t = b.dataset.t;
+  if (STEPS[t] && HOLD && HOLD.repeated) { HOLD = null; return; }
+  HOLD = null;
+  if (t === "rotL") edit(p => p.rot = angN(p.rot - 15), true);
+  if (t === "rotR") edit(p => p.rot = angN(p.rot + 15), true);
+  if (t === "flip") edit(p => p.flip = !p.flip, true);
+  if (t === "resize") edit(p => { p.sz = SIZES[(sizeIdx(szOf(p)) + 1) % SIZES.length]; }, false);
+  if (STEPS[t]) { edit(p => STEPS[t](p, true), true); setTimeout(() => { LIMIT = ""; }, 1500); }
+  if (t === "off") { const p = selPiece(); if (p) takeOff(p); }
+});
+
+// ---------- finishing ----------
+function mosaic(dark) {
+  const t = TGT.target; let x0 = RES, x1 = 0, y0 = RES, y1 = 0;
+  for (let y = 0; y < RES; y++) for (let x = 0; x < RES; x++) if (t[y * RES + x] > .3 || dark[y * RES + x] > .5) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < x0) return "";
+  const size = Math.max(x1 - x0, y1 - y0) * 1.06 + 4, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, N = 9, cell = size / N, rows = [];
+  for (let r = 0; r < N; r++) {
+    let row = "";
+    for (let c = 0; c < N; c++) {
+      let s = 0, n = 0;
+      for (let y = Math.floor(cy - size / 2 + r * cell); y < cy - size / 2 + (r + 1) * cell; y++) for (let x = Math.floor(cx - size / 2 + c * cell); x < cx - size / 2 + (c + 1) * cell; x++) { if (x >= 0 && y >= 0 && x < RES && y < RES) s += dark[y * RES + x]; n++; }
+      row += n && s / n > .38 ? "⬛" : "⬜";
+    }
+    rows.push(row);
+  }
+  return rows.join("\n");
+}
+function compare(state) {
+  if (!TGT || !TGT.solution) return "";
+  const sol = TGT.solution.map(p => ({ p, c: shadowCenter(p, TGT.lamp), k: kOf(p.depth) })), used = new Set(), creative = [];
+  for (const p of state.pieces.filter(q => q.on)) {
+    const c = shadowCenter(p, state.lamp), k = kOf(p.depth);
+    const m = sol.find((s, i) => !used.has(i) && sameKind(s.p, p) && Math.hypot(s.c[0] - c[0], s.c[1] - c[1]) < 70 && Math.abs(s.k - k) < .35 && used.add(i));
+    if (!m) creative.push(nameOf(p));
+  }
+  if (!creative.length) return "You placed every piece where the designer did.";
+  return `✨ ${creative.length} creative choice${creative.length > 1 ? "s" : ""}: your ${creative.join(", ")} ended up somewhere the designer didn't use ${creative.length > 1 ? "them" : "it"}.`;
+}
+function shareText() {
+  if (!FIN) return "";
+  const f = FIN, st = starsOf(f.pct || 0);
+  const head = TGT.kind === "daily" ? `Shadow Commons · Day ${TGT.dayNo} ${TGT.ico} ${TGT.title}` : TGT.kind === "friend" ? `Shadow Commons · a friend's "${TGT.title}" 🎭` : `Shadow Commons · ${TGT.ico} ${TGT.title} (practice)`;
+  const dark = RF.darkness(f.state.pieces.filter(p => p.on), f.state.lamp);
+  return `${head}\n${starStr(st)} ${Math.floor(f.pct)}% · ${f.n} piece${f.n === 1 ? "" : "s"} · ${f.peeked ? "👁 one look" : "🙈 no look"}\n${mosaic(dark)}`;
+}
+let CURTAINING = false;
+function curtain() {          // the bow: reveal the shadow, score it, and end the show. No changes after this.
+  if (!TGT || FIN || PEEK.on || !onStage().length) return;
+  endWheel(); endHold(); DRAG = null; PINCH = null; ARMED = 0;
+  DRAFTQ = false; SEL = null; drawNow();
+  FIN = { pct: SCORE, n: onStage().length, state: JSON.parse(snap()), at: Date.now(), peeked: PEEK.used };
+  store.set("fin5:" + TGT.key, FIN); save();
+  if (COACH != null) endCoach();          // a whole show played: the tips have done their job
+  renderSide(); drawNow();
+  const st = starsOf(FIN.pct);
+  if (st) setTimeout(() => celebrate(st), TEST ? 0 : 900);
+  if (TEST) { showResult(); return; }
+  stage.classList.add("closed"); CURTAINING = true;
+  setTimeout(() => { CURTAINING = false; showResult(); }, 800);
+}
+function tryAgain() {         // practice and friends' challenges can be replayed from scratch, with a fresh look
+  if (!TGT || TGT.kind === "daily" || !FIN) return;
+  FIN = null; PEEK = { on: false, t0: 0, used: false };
+  store.set("fin5:" + TGT.key, null); store.set("peek5:" + TGT.key, false);
+  S = freshState(TGT.kit, TGT.lamp); SEL = null; HIST = []; FUT = []; save();
+  if ($("#resultDlg").open) $("#resultDlg").close();
+  renderSide(); drawNow(); toast("Fresh start: everything's back in the kit, and you have your look again.");
+}
+function artCanvas(dark, lamp, size = RES) {
+  const c = document.createElement("canvas"); c.width = c.height = RES;
+  const x = c.getContext("2d"); compose(x, x.createImageData(RES, RES), dark, lamp, false, 1);
+  if (size === RES) return c;
+  const o = document.createElement("canvas"); o.width = o.height = size; const ox = o.getContext("2d"); ox.imageSmoothingQuality = "high"; ox.drawImage(c, 0, 0, size, size); return o;
+}
+function showResult() {
+  if (!FIN) return;
+  const f = FIN, st = starsOf(f.pct), dark = RF.darkness(f.state.pieces.filter(p => p.on), f.state.lamp);
+  $("#resultBody").innerHTML = `<h2>Curtain call! 🎭</h2>
+    <div class="big"><span class="st">${starStr(st)}</span> ${Math.floor(f.pct)}%</div><p class="lede">${esc(TGT.title)} · ${f.n} of ${TGT.kit.length} pieces used · ${f.peeked ? "with your one look" : "without a single look 🙈"}</p>
+    <div class="final"><figure><canvas id="rYou"></canvas><figcaption>Your shadow</figcaption></figure><figure><canvas id="rTgt"></canvas><figcaption>The target</figcaption></figure></div>
+    <p>${esc(compare(f.state))}</p>
+    <p class="sub">${TGT.kind === "daily" ? "That's today's show. A new shadow tomorrow." : "Want another go? Try again starts from scratch, with a fresh look."}</p>
+    <pre class="share">${esc(shareText())}</pre>
+    <div class="row"><button class="btn primary" data-a="share">Copy result</button><button class="btn" data-a="save">Save image</button>${TGT.kind === "daily" ? "" : `<button class="btn" data-a="again">↺ Try again</button>`}<button class="btn" data-a="close">Close</button></div>`;
+  const you = $("#rYou"), art = artCanvas(dark, f.state.lamp); you.width = you.height = RES; you.getContext("2d").drawImage(art, 0, 0);
+  const tg = $("#rTgt"), tart = artCanvas(TGT.target, TGT.lamp); tg.width = tg.height = RES; tg.getContext("2d").drawImage(tart, 0, 0);
+  if (!$("#resultDlg").open) $("#resultDlg").showModal();
+}
+$("#resultDlg").addEventListener("close", () => stage.classList.remove("closed"));
+async function copyText(txt, msg) {
+  try { await navigator.clipboard.writeText(txt); toast(msg); return; } catch (e) {}
+  try {
+    const ta = document.createElement("textarea"); ta.value = txt; ta.style.cssText = "position:fixed;opacity:0;top:0"; document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand("copy"); ta.remove(); toast(ok ? msg : "Couldn't copy. Select the text and copy it yourself.");
+  } catch (e) { toast("Couldn't copy. Select the text and copy it yourself."); }
+}
+function saveImage() {        // in a show this only exists after the curtain call, so it never gives the shadow away
+  const state = TGT ? (FIN ? FIN.state : null) : JSON.parse(snap()); if (!state) return;
+  const dark = RF.darkness(state.pieces.filter(p => p.on), state.lamp), art = artCanvas(dark, state.lamp, 900);
+  const x = art.getContext("2d"), label = TGT ? `${TGT.title} · ${Math.floor(FIN.pct)}%` : (STUDIO_TITLE || "Studio");
+  x.fillStyle = "rgba(38,28,30,.75)"; x.font = "600 26px system-ui, sans-serif"; x.textAlign = "right"; x.fillText("Shadow Commons · " + label, 880, 875);
+  art.toBlob(b => { if (!b) return; const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "shadow-commons-" + (TGT ? TGT.key : "studio") + ".png"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); });
+}
+let toastT;
+function toast(m) { const el = $("#toast"); el.textContent = m; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 2400); }
+
+// ---------- clicks & keys ----------
+document.addEventListener("click", e => {
+  const tab = e.target.closest("[data-mode]");
+  if (tab) { load(tab.dataset.mode); return; }
+  const pc = e.target.closest("[data-piece]");
+  if (pc) { const p = S.pieces.find(q => q.id === +pc.dataset.piece); if (p) p.on ? select(p.id) : placePiece(p); return; }
+  const ad = e.target.closest("[data-add]");
+  if (ad) {
+    if (S.pieces.length >= MAX_STUDIO) { toast(`The studio holds ${MAX_STUDIO} cut-outs`); return; }
+    const p = { id: S.pieces.length, shape: ad.dataset.add, sz: STUDIO_SZ, x: 500, y: 500, rot: 0, depth: 0, flip: false, on: false };
+    S.pieces.push(p); placePiece(p); return;
+  }
+  const zb = e.target.closest("[data-sz]");
+  if (zb) { STUDIO_SZ = SIZES[+zb.dataset.sz]; store.set("studioSz", STUDIO_SZ); renderSide(); return; }
+  const ar = e.target.closest("[data-arch]");
+  if (ar) { load("archive", { idx: +ar.dataset.arch }); return; }
+  const a = e.target.closest("[data-a]"); if (!a || a.disabled) return;
+  const act = a.dataset.a;
+  if (act === "undo") undo();
+  if (act === "redo") redo();
+  if (act === "view") setView(a.dataset.v);
+  if (act === "recenter") { Object.assign(CAM, { yaw: CAMDEF.yaw, pitch: CAMDEF.pitch, dist: CAMDEF.dist }); render3D(); }
+  if (act === "reset" && !locked()) { const before = snap(); S = freshState(TGT.kit, TGT.lamp); SEL = null; HINT = null; ARMED = 0; commit(before); renderSide(); drawNow(); }
+  if (act === "clear") { const before = snap(); S.pieces = []; SEL = null; commit(before); renderSide(); drawNow(); }
+  if (act === "hint" && HINTS_ON) nextHint();
+  if (act === "peek") startPeek();
+  if (act === "coachEnd") endCoach();
+  if (act === "curtain") {    // two taps: it can't be undone
+    if (ARMED > Date.now()) curtain();
+    else { ARMED = Date.now() + 3000; renderMeter(); setTimeout(renderMeter, 3050); }
+  }
+  if (act === "showres") showResult();
+  if (act === "again") tryAgain();
+  if (act === "share") copyText(shareText(), "Result copied: paste it anywhere");
+  if (act === "save") saveImage();
+  if (act === "close") { $("#resultDlg").close(); stage.classList.remove("closed"); }
+  if (act === "challenge") {
+    if (!S.pieces.length) { toast("Put at least one cut-out on stage first"); return; }
+    const url = location.href.split("#")[0] + "#s=" + encodeStudio(STUDIO_TITLE, S.lamp, S.pieces);
+    $("#linkOut").innerHTML = `<div class="field"><input readonly id="studioLink" value="${esc(url)}" aria-label="Challenge link"></div>`;
+    copyText(url, "Challenge link copied");
+  }
+});
+document.addEventListener("input", e => { if (e.target.id === "studioTitle") { STUDIO_TITLE = e.target.value; store.set("studioTitle", STUDIO_TITLE); } });
+document.addEventListener("keydown", e => {
+  if ((e.target.closest && e.target.closest("input,textarea")) || document.querySelector("dialog[open]") || !S) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); return; }
+  if (LAMPVIEW && (e.key === "v" || e.key === "V")) { setView(CAM.goal === 1 ? "3d" : "lamp"); return; }
+  const p = selPiece(); if (!p) return;
+  const k = e.key, big = e.shiftKey;
+  // across the stage and front to back, never up or down (except in the studio, where you cut the threads)
+  const slide = (dx, dd) => edit(q => { q.x = clamp(q.x + dx, XMIN, XMAX); setDepth(q, q.depth + dd); }, true);
+  if (k === "ArrowLeft") slide(big ? -10 : -2, 0); else if (k === "ArrowRight") slide(big ? 10 : 2, 0);
+  else if (k === "ArrowUp" || k === "w" || k === "W") slide(0, big ? -2 : -.5); else if (k === "ArrowDown" || k === "s" || k === "S") slide(0, big ? 2 : .5);
+  else if (!TGT && k === "PageUp") edit(q => lift(q, big ? -12 : -4));
+  else if (!TGT && k === "PageDown") edit(q => lift(q, big ? 12 : 4));
+  else if (k === "q" || k === "Q") edit(q => q.rot = angN(q.rot - (big ? 15 : 5)), true);
+  else if (k === "e" || k === "E") edit(q => q.rot = angN(q.rot + (big ? 15 : 5)), true);
+  else if (k === "f" || k === "F") edit(q => q.flip = !q.flip, true);
+  else if (k === "Delete" || k === "Backspace") takeOff(p);
+  else return;
+  e.preventDefault();
+});
+$("#helpBtn").onclick = () => $("#help").showModal();
+$("#helpClose").onclick = () => { $("#help").close(); openCurtains(); maybeCoach(); };
+$("#help").addEventListener("close", () => { openCurtains(); maybeCoach(); });
+function openCurtains() { if (!CURTAINING && GL) stage.classList.remove("closed"); }
+function maybeCoach() { const c = store.get("coach5", 0); if (COACH == null && c !== "done" && TGT && !TEST && !locked()) startCoach(typeof c === "number" ? Math.min(c, COACH_STEPS.length - 1) : 0); }
+
+// ---------- start ----------
+(function init() {
+  GL = setup3D();
+  stage.classList.toggle("gl", GL);
+  CAM.goal = 0; CAM.t = 0;
+  if (!GL) {                  // the flat, straight-on view gave the game away, so without 3D there's no show
+    stage.classList.add("nogl"); stage.classList.remove("closed");
+    $("#hint").textContent = "Shadow Commons needs 3D graphics (WebGL), and this browser has them switched off.";
+    $("#tools").innerHTML = `<span class="muted grow">Try a recent Chrome, Edge, Firefox or Safari with hardware acceleration on.</span>`;
+    $("#side").innerHTML = `<section class="card"><div class="kicker">Shadow Commons</div><h2 style="margin:6px 0 4px">The stage needs 3D</h2><p class="lede">You walk around a little theatre in 3D to judge where each cut-out's shadow will fall. This browser can't draw 3D right now.</p></section>`;
+    return;
+  }
+  const m = location.hash.match(/#s=(.+)$/);
+  if (m) { const d = decodeStudio(m[1]); if (d) FRIEND = Object.assign({ code: m[1] }, d); }
+  load(FRIEND ? "friend" : "daily");
+  if (TEST) { openCurtains(); return; }
+  if (!store.get("seenHelp5", false)) setTimeout(() => { $("#help").showModal(); store.set("seenHelp5", true); }, 250);
+  else setTimeout(() => { openCurtains(); maybeCoach(); }, 300);
+})();
+window.SC = { TARGETS, get S() { return S; }, get TGT() { return TGT; }, get SCORE() { return SCORE; }, get MODE() { return MODE; }, get FIN() { return FIN; }, get SEL() { return SEL; },
+  get HINT() { return HINT; }, get HINTS() { return HINTS; }, get COACH() { return COACH; }, get GL() { return GL; }, get CAM() { return CAM; }, get smooth() { return RF.smooth; },
+  get PEEK() { return PEEK; }, get locked() { return !!S && locked(); }, shadowVis, startPeek, endPeek, tryAgain, setYaw,
+  load, placePiece, select, setShadow, setDepth, drawNow, curtain, shareText, encodeStudio, decodeStudio, dayIndex, targetPieces, undo, redo, hitPiece, compare, startCoach, nextHint, setView, poseDist, trySnap,
+  client(sx, sy) { const r = stage.getBoundingClientRect(); return [r.left + sx, r.top + sy]; },
+  clientOfWall(wx, wy) { if (GL) applyCam(); return this.client(...wallScr(wx, wy)); },
+  clientOfPiece(p) { if (GL) applyCam(); return this.client(...pieceScr(p)); },
+  clientOfLamp() { applyCam(); return this.client(...scr(V3(S.lamp.x, S.lamp.y, D3))); },
+  endWheel, pickAt(X, Y) { const r = stage.getBoundingClientRect(); if (!GL) return null; applyCam(); const h = pick3D(X - r.left, Y - r.top); return h ? h.p.id : null; },
+  // put the designer's arrangement on stage (tests): each solution piece goes to a kit cut-out of its kind on a thread of its height
+  solve() { const sol = TGT.solution; S.lamp = { x: TGT.lamp.x, y: TGT.lamp.y }; S.pieces.forEach(p => p.on = false); sol.forEach(q => { const p = S.pieces.find(r => !r.on && sameKind(r, q) && Math.abs(r.y - q.y) < 1e-6) || S.pieces.find(r => !r.on && sameKind(r, q)); Object.assign(p, { x: q.x, y: q.y, rot: q.rot, depth: q.depth, flip: q.flip, on: true }); }); save(); renderSide(); drawNow(); } };
+</script>
+</body>
+</html>

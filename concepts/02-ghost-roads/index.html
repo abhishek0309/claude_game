@@ -1,0 +1,1024 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghost Roads</title>
+<meta name="description" content="The map is old. The city has changed. Send couriers, watch who arrives late or early, and find what changed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#efe6d4; --panel:#fffaf0; --panel2:#f5ecdb; --ink:#2f261c; --muted:#7a6a55; --line:#e2d4ba;
+  --accent:#7a4fc0; --accentSoft:#ece2fb; --accentInk:#fff;
+  --late:#d4532a; --lateSoft:#fde3d6; --early:#2477c4; --earlySoft:#dcebfb; --good:#2c8a52; --part:#c99412; --bad:#c93a3a;
+  --shadow:0 1px 0 rgba(0,0,0,.03),0 8px 24px rgba(70,45,20,.08); --r:16px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --display:"Fredoka",var(--font); --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  /* the old map */
+  --paper:#f3e6c8; --paper2:#ead9b4; --blk:#e3cfa6; --blkLine:#b39a6e; --roof1:#cfa97a; --roof2:#c08f63; --roof3:#d8b98c; --park:#b9c48c; --tree:#8fa266;
+  --road:#fdf7e8; --roadEdge:#a88b5d; --corner:#fffaf0; --cornerLine:#6b5636; --mapInk:#3b2d1c; --ghost:#9d8f7c; --tun:#7a4fc0; --gridLbl:#8c7656;
+}
+:root[data-theme="dark"]{
+  --bg:#12151d; --panel:#1c2029; --panel2:#242a35; --ink:#ece6dc; --muted:#a59c90; --line:#323947;
+  --accent:#b18cff; --accentSoft:#33284a; --accentInk:#160d26;
+  --late:#ff7a4d; --lateSoft:#4a2618; --early:#5aa8ff; --earlySoft:#172e4a; --good:#5cc483; --part:#f0c040; --bad:#ff6b6b; --shadow:0 8px 28px rgba(0,0,0,.4);
+  --paper:#13243c; --paper2:#0f1d31; --blk:#1a3050; --blkLine:#3d5f8c; --roof1:#24426a; --roof2:#2b4d7a; --roof3:#203a5e; --park:#1f4038; --tree:#2f5a4a;
+  --road:#2c4a74; --roadEdge:#6f93c4; --corner:#0f1d31; --cornerLine:#9cc0ee; --mapInk:#e4eeff; --ghost:#7d8fa8; --tun:#c6a2ff; --gridLbl:#7f9cc4;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12151d; --panel:#1c2029; --panel2:#242a35; --ink:#ece6dc; --muted:#a59c90; --line:#323947;
+  --accent:#b18cff; --accentSoft:#33284a; --accentInk:#160d26;
+  --late:#ff7a4d; --lateSoft:#4a2618; --early:#5aa8ff; --earlySoft:#172e4a; --good:#5cc483; --part:#f0c040; --bad:#ff6b6b; --shadow:0 8px 28px rgba(0,0,0,.4);
+  --paper:#13243c; --paper2:#0f1d31; --blk:#1a3050; --blkLine:#3d5f8c; --roof1:#24426a; --roof2:#2b4d7a; --roof3:#203a5e; --park:#1f4038; --tree:#2f5a4a;
+  --road:#2c4a74; --roadEdge:#6f93c4; --corner:#0f1d31; --cornerLine:#9cc0ee; --mapInk:#e4eeff; --ghost:#7d8fa8; --tun:#c6a2ff; --gridLbl:#7f9cc4;
+}}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font)}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;letter-spacing:.2px}
+.top{display:flex;align-items:center;gap:14px;padding:12px 20px;flex-wrap:wrap;max-width:1320px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.logo{font-size:30px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.15))}
+.brand h1{font-size:25px;line-height:1}
+.brand p{margin:3px 0 0;color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:4px;background:var(--panel2);padding:4px;border-radius:999px;border:1px solid var(--line);flex-wrap:wrap}
+.tab{border:0;background:none;padding:7px 14px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted)}
+.tab.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.iconbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:17px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;padding:0 20px 28px;max-width:1320px;margin:0 auto;align-items:start}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:12px;position:sticky;top:10px}
+.coach{display:flex;gap:10px;align-items:flex-start;margin:2px 4px 10px;min-height:42px;font-size:14px}
+.coach .ci{font-size:22px;line-height:1.1}
+.coach b{font-weight:650}
+.mapwrap{position:relative;border-radius:12px;overflow:hidden;background:var(--paper)}
+#map{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;touch-action:manipulation;max-height:calc(100vh - 210px)}
+#map text{font-family:var(--font)}
+.paper{fill:var(--paper)}
+.blk{fill:var(--blk);stroke:var(--blkLine);stroke-width:1.2}
+.gapfill{fill:var(--blk)}
+.roof1{fill:var(--roof1)} .roof2{fill:var(--roof2)} .roof3{fill:var(--roof3)} .parkf{fill:var(--park)} .treef{fill:var(--tree)}
+.rc{stroke:var(--roadEdge);stroke-width:17;stroke-linecap:round;fill:none}
+.rf{stroke:var(--road);stroke-width:12.5;stroke-linecap:round;fill:none}
+.gh{stroke:var(--ghost);stroke-width:3;stroke-dasharray:3 6;stroke-linecap:round;fill:none;opacity:.9}
+.ghfill{stroke:var(--paper);stroke-width:13;stroke-linecap:round;opacity:.55}
+.arr{fill:var(--mapInk)}
+.tunp{stroke:var(--tun);stroke-width:4;stroke-dasharray:9 6;fill:none;stroke-linecap:round}
+.portal{fill:none;stroke:var(--tun);stroke-width:3}
+.lbl{fill:var(--gridLbl);font:600 13px var(--mono);text-anchor:middle;dominant-baseline:central}
+.cdot{fill:var(--corner);stroke:var(--cornerLine);stroke-width:1.5}
+.cn circle.cd{fill:var(--corner);stroke:var(--cornerLine);stroke-width:1.6}
+.cn text.ct{fill:var(--mapInk);font:700 13.5px var(--font);text-anchor:middle;dominant-baseline:central}
+.cn.late circle.cd{fill:var(--lateSoft);stroke:var(--late);stroke-width:3}
+.cn.early circle.cd{fill:var(--earlySoft);stroke:var(--early);stroke-width:3}
+.cn.src circle.cd{fill:var(--accent);stroke:var(--accent)}
+.cn.src text.ct{fill:var(--accentInk)}
+.tag rect{rx:6}
+.tag.late rect{fill:var(--late)} .tag.early rect{fill:var(--early)}
+.tag text{fill:#fff;font:700 10.5px var(--font);text-anchor:middle;dominant-baseline:central}
+.odot{fill:var(--late)}
+.odot.e{fill:var(--early)}
+.pop{animation:pop .42s cubic-bezier(.2,1.6,.4,1) both;animation-delay:var(--dl,0s);transform-box:fill-box;transform-origin:center}
+@keyframes pop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+.ripple{fill:none;stroke:var(--accent);stroke-width:3;opacity:0}
+.ripple.go{animation:rip 1.4s ease-out both}
+@keyframes rip{0%{opacity:.7;r:6}100%{opacity:0;r:240}}
+.hit-s{stroke:transparent;stroke-width:26;stroke-linecap:round;cursor:pointer;pointer-events:stroke}
+.hit-s:hover{stroke:rgba(122,79,192,.16)}
+.hit-v{fill:transparent;cursor:pointer}
+.hit-v:hover{fill:rgba(122,79,192,.14)}
+.armed .hit-v{fill:rgba(122,79,192,.10)}
+.armed .hit-v:hover{fill:rgba(122,79,192,.32)}
+.pend{fill:none;stroke:var(--tun);stroke-width:3;stroke-dasharray:4 3}
+.flash{fill:none;stroke:var(--late);stroke-width:4;animation:flash 1.1s ease-out 3}
+@keyframes flash{0%{opacity:1;r:14}100%{opacity:0;r:32}}
+.halo{fill:none;stroke-width:22;stroke-linecap:round;opacity:.45}
+.halo.ok{stroke:var(--good)} .halo.part{stroke:var(--part)} .halo.miss{stroke:var(--bad)}
+.wrongmark{stroke:var(--bad);stroke-width:3;stroke-dasharray:5 4;fill:none}
+.slot{stroke:var(--blkLine);stroke-width:2;stroke-dasharray:2 5;opacity:.7;stroke-linecap:round}
+.tip{position:absolute;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:8px 10px;font-size:12.5px;min-width:180px;opacity:0;transition:opacity .12s;z-index:5}
+.tip.on{opacity:1}
+.tip.click{pointer-events:auto}
+.tip h4{margin:0 0 4px;font:600 14px var(--display)}
+.tip .row{display:flex;justify-content:space-between;gap:10px}
+.tip .l{color:var(--late);font-weight:700} .tip .e{color:var(--early);font-weight:700} .tip .k{color:var(--good);font-weight:700}
+.toolbar{display:flex;align-items:center;gap:8px;margin:12px 2px 2px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:9px 14px;font-weight:650;display:inline-flex;align-items:center;gap:7px;line-height:1.2}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accentInk)}
+.btn.armedbtn{outline:3px solid var(--accentSoft);animation:breathe 1.2s ease-in-out infinite}
+@keyframes breathe{50%{outline-color:transparent}}
+.btn.ghost{background:none}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:6px 11px;border-radius:9px;font-size:13.5px;font-weight:650;color:var(--muted);display:flex;gap:6px;align-items:center}
+.seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.seg button kbd{font:600 10px var(--mono);opacity:.6;border:1px solid currentColor;border-radius:4px;padding:0 3px}
+.spacer{flex:1}
+aside{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
+.kicker{font:600 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.card h2{font-size:23px;margin:6px 0 2px}
+.lede{color:var(--muted);font-size:13.5px;margin:4px 0 10px}
+.rumour{display:flex;flex-direction:column;gap:6px}
+.rm{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:7px 10px;font-size:14px}
+.rm .ri{font-size:19px;text-align:center}
+.rm .cnt{font:600 12px var(--mono);color:var(--muted)}
+.rm .cnt.full{color:var(--good)}
+.rm.none{opacity:.55}
+.pips{display:flex;gap:5px;align-items:center}
+.pip{width:15px;height:15px;border-radius:5px;border:2px solid var(--accent)}
+.pip.used{background:var(--accent)}
+.couriers{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.cr{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:7px 10px;text-align:left;width:100%}
+.cr.on{border-color:var(--accent);background:var(--accentSoft)}
+.cr .lt{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accentInk);display:grid;place-items:center;font:700 13px var(--display);flex:none}
+.cr .st{margin-left:auto;font-size:12.5px;font-weight:650;white-space:nowrap}
+.st.fit{color:var(--good)} .st.sur{color:var(--late)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2.5px solid}
+.legend .l i{border-color:var(--late);background:var(--lateSoft)} .legend .e i{border-color:var(--early);background:var(--earlySoft)}
+.theory{font:600 17px var(--display);margin:6px 0 10px;display:flex;gap:8px;align-items:center}
+.theory.fit{color:var(--good)}
+.theory.sur{color:var(--late)}
+.row2{display:flex;gap:8px;flex-wrap:wrap}
+.row2 .btn{flex:1;justify-content:center}
+.small{font-size:12.5px;color:var(--muted)}
+details.rules summary{cursor:pointer;font-family:var(--display);font-weight:600;font-size:16px}
+.rules ul{padding-left:18px;margin:8px 0 0;font-size:13.5px}
+.rules li{margin:5px 0}
+.tiles{display:flex;gap:6px;margin:8px 0}
+.tile{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;font-size:20px;border:2px solid transparent}
+.tile.g{background:var(--good)} .tile.y{background:var(--part)} .tile.b{background:var(--panel2);border-color:var(--line)}
+.stat{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;border-top:1px dashed var(--line)}
+.stat:first-of-type{border-top:0}
+.stat b{font-family:var(--display);font-weight:600}
+.funnel{font:600 13px var(--mono);color:var(--muted);margin:6px 0;word-break:break-word}
+.share{width:100%;font:13px/1.5 var(--mono);background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;resize:none}
+dialog{border:0;border-radius:20px;padding:0;max-width:min(540px,calc(100vw - 28px));width:100%;background:var(--panel);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(20,15,10,.45)}
+.dlg{padding:22px}
+.dlg h2{font-size:25px;margin-bottom:4px}
+.dlg .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.steps{margin:10px 0;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:34px 1fr;gap:10px;margin:12px 0;align-items:start}
+.steps .n{width:30px;height:30px;border-radius:50%;background:var(--accentSoft);color:var(--accent);display:grid;place-items:center;font:700 15px var(--display)}
+.help-svg{width:100%;height:auto;background:var(--paper);border-radius:12px;margin:6px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:50;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.vis{display:grid;grid-template-columns:1fr 90px 42px;gap:8px;align-items:center;font-size:13px;padding:4px 0}
+.bar{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--good)}
+.bar i.lo{background:var(--late)}
+.warn{color:var(--late);font-size:13px;margin:4px 0}
+.okline{color:var(--good);font-size:13px;margin:4px 0}
+.linkbox{display:flex;gap:6px;margin-top:8px}
+.linkbox input{flex:1;min-width:0;font:12px var(--mono);padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+@media (max-width:900px){
+  main{grid-template-columns:1fr;padding:0 10px 24px}
+  .stage{position:static;padding:8px}
+  .top{padding:10px 12px}
+  #map{max-height:none}
+}
+@media (max-width:520px){
+  .brand p{display:none}
+  .tab{padding:6px 10px;font-size:13px}
+  .seg button{padding:6px 8px;font-size:13px}
+  .seg button kbd{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="logo">👻</div><div><h1>Ghost Roads</h1><p>The map is old. The city has changed.</p></div></div>
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-mode="daily">Daily</button>
+    <button class="tab" data-mode="practice">Practice</button>
+    <button class="tab" data-mode="arch">Make a city</button>
+  </nav>
+  <button class="iconbtn" id="helpBtn" title="How to play">?</button>
+  <button class="iconbtn" id="themeBtn" title="Light / dark">◐</button>
+</header>
+<main>
+  <section class="stage">
+    <div class="coach" id="coach"></div>
+    <div class="mapwrap" id="mapwrap"><svg id="map" xmlns="http://www.w3.org/2000/svg"></svg><div class="tip" id="tip"></div></div>
+    <div class="toolbar" id="toolbar"></div>
+  </section>
+  <aside id="side"></aside>
+</main>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div class="toast" id="toast"></div>
+<script>
+
+/* ===================== Ghost Roads engine =====================
+   The player holds an OLD map (every street two-way). Today's city differs by exactly
+   spec.gone streets removed, spec.one streets made one-way and spec.tun (0/1) tunnels dug.
+   A courier from corner s reports the minutes to reach every corner (1 minute per block or tunnel). */
+const GR = (() => {
+'use strict';
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- geometry ---------- */
+const metaCache = {};
+function meta(W, H){
+  const k = W + 'x' + H; if (metaCache[k]) return metaCache[k];
+  const N = W * H, edges = [], edgeAt = new Int16Array(N * N).fill(-1);
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+    const v = r * W + c;
+    if (c < W - 1) { edgeAt[v * N + v + 1] = edgeAt[(v + 1) * N + v] = edges.length; edges.push([v, v + 1]); }
+    if (r < H - 1) { edgeAt[v * N + v + W] = edgeAt[(v + W) * N + v] = edges.length; edges.push([v, v + W]); }
+  }
+  const E = edges.length, arcFrom = new Int16Array(2 * E), arcTo = new Int16Array(2 * E);
+  const inArcs = Array.from({length: N}, () => []);
+  edges.forEach(([a, b], i) => { arcFrom[2 * i] = a; arcTo[2 * i] = b; arcFrom[2 * i + 1] = b; arcTo[2 * i + 1] = a; inArcs[b].push(2 * i); inArcs[a].push(2 * i + 1); });
+  const man = (u, w) => Math.abs(u % W - w % W) + Math.abs(((u / W) | 0) - ((w / W) | 0));
+  const tun = [], tunIdx = new Int16Array(N * N).fill(-1), tunOf = Array.from({length: N}, () => []);
+  for (let u = 0; u < N; u++) for (let w = u + 1; w < N; w++) if (man(u, w) >= 3) {
+    tunIdx[u * N + w] = tunIdx[w * N + u] = tun.length; tunOf[u].push(tun.length); tunOf[w].push(tun.length); tun.push([u, w]);
+  }
+  return metaCache[k] = {W, H, N, E, edges, edgeAt, arcFrom, arcTo, inArcs, tun, tunIdx, tunOf, man};
+}
+const name = (m, v) => 'ABCDEFGHIJ'[v % m.W] + (((v / m.W) | 0) + 1);
+const streetName = (m, i) => name(m, m.edges[i][0]) + '–' + name(m, m.edges[i][1]);
+
+/* ---------- cities: e[i] 0 none · 1 two-way · 2 a→b only · 3 b→a only ; t = tunnel index or -1 ---------- */
+function blank(W, H){ const m = meta(W, H); return {W, H, e: new Int8Array(m.E), t: -1}; }
+function clone(c){ return {W: c.W, H: c.H, e: Int8Array.from(c.e), t: c.t}; }
+function adj(m, c){
+  const out = Array.from({length: m.N}, () => []);
+  for (let i = 0; i < m.E; i++) { const s = c.e[i], a = m.edges[i][0], b = m.edges[i][1];
+    if (s === 1 || s === 2) out[a].push(b); if (s === 1 || s === 3) out[b].push(a); }
+  if (c.t >= 0) { const [u, w] = m.tun[c.t]; out[u].push(w); out[w].push(u); }
+  return out;
+}
+function dists(m, c, s, out){
+  out = out || adj(m, c);
+  const d = new Int16Array(m.N).fill(-1), q = new Int16Array(m.N); let h = 0, n = 0;
+  d[s] = 0; q[n++] = s;
+  while (h < n) { const u = q[h++]; for (const v of out[u]) if (d[v] < 0) { d[v] = d[u] + 1; q[n++] = v; } }
+  return d;
+}
+function strong(m, c){
+  const out = adj(m, c), inn = Array.from({length: m.N}, () => []);
+  out.forEach((l, u) => l.forEach(v => inn[v].push(u)));
+  const reach = o => { const seen = new Uint8Array(m.N), st = [0]; seen[0] = 1; let k = 1;
+    while (st.length) { const u = st.pop(); for (const v of o[u]) if (!seen[v]) { seen[v] = 1; k++; st.push(v); } } return k; };
+  return reach(out) === m.N && reach(inn) === m.N;
+}
+
+/* ---------- changes ---------- street states: 0 unchanged · 1 gone · 2 one-way a→b · 3 one-way b→a */
+const KILL = [[], [0, 1], [1], [0]]; // which arcs (offset from 2i) each state removes
+function applyChanges(m, old, ch, t){ const c = clone(old); for (const [i, st] of ch) c.e[i] = st === 1 ? 0 : st; c.t = t; return c; }
+function diffOf(m, old, today){
+  const ch = []; for (let i = 0; i < m.E; i++) if (old.e[i]) { const s = today.e[i]; if (s !== 1) ch.push([i, s === 0 ? 1 : s]); }
+  return {ch, t: today.t};
+}
+const choose = (n, k) => { if (k < 0 || k > n) return 0; let r = 1; for (let j = 1; j <= k; j++) r = r * (n - k + j) / j; return Math.round(r); };
+function priorCount(m, old, spec){
+  let R = 0; for (const s of old.e) if (s) R++;
+  return choose(R, spec.gone) * choose(R - spec.gone, spec.one) * Math.pow(2, spec.one) * (spec.tun ? m.tun.length : 1);
+}
+
+/* ---------- the evidence solver ----------
+   Observed times d are exactly right for a candidate city iff
+   (1) no street the city has would have been a shortcut: no arc u→v with d[v] > d[u]+1   → such arcs must be gone
+   (2) every corner v≠s was reached from a neighbour one minute earlier: some arc u→v with d[u] = d[v]-1   → a clause.
+   Every theory that respects the rumour's counts and (1)+(2) is enumerated (with a node budget). */
+function knowA(m, old, spec, probes, opt){
+  opt = opt || {};
+  const cap = opt.cap || 150000, wantList = opt.list || 0;
+  const E = m.E, NT = m.tun.length, Kc = spec.gone, Ko = spec.one, Kt = spec.tun;
+  const forb = new Uint8Array(2 * E), Tok = new Uint8Array(NT); if (Kt) Tok.fill(1);
+  for (const p of probes) { const d = p.d;
+    for (let i = 0; i < E; i++) { if (!old.e[i]) continue; const a = m.edges[i][0], b = m.edges[i][1];
+      if (d[b] > d[a] + 1) forb[2 * i] = 1; if (d[a] > d[b] + 1) forb[2 * i + 1] = 1; }
+    if (Kt) for (let t = 0; t < NT; t++) if (Tok[t]) { const x = d[m.tun[t][0]] - d[m.tun[t][1]]; if (x > 1 || x < -1) Tok[t] = 0; }
+  }
+  const clauses = [], arcCl = Array.from({length: 2 * E}, () => []); let bad = false;
+  const allow = new Uint8Array(E); for (let i = 0; i < E; i++) if (old.e[i]) allow[i] = 15;
+  for (let i = 0; i < E; i++) { if (forb[2 * i]) allow[i] &= ~5; if (forb[2 * i + 1]) allow[i] &= ~9; }
+  let Tbase = null;
+  for (const p of probes) { const d = p.d;
+    for (let v = 0; v < m.N; v++) { if (v === p.s) continue; const need = d[v] - 1, arcs = [], tl = [];
+      for (const a of m.inArcs[v]) { const i = a >> 1; if (!old.e[i] || forb[a]) continue; if (d[m.arcFrom[a]] === need) arcs.push(a); }
+      if (Kt) for (const t of m.tunOf[v]) { if (!Tok[t]) continue; const o = m.tun[t][0] === v ? m.tun[t][1] : m.tun[t][0]; if (d[o] === need) tl.push(t); }
+      if (!arcs.length && !tl.length) { bad = true; continue; }
+      if (!arcs.length) { const s = new Set(tl); Tbase = Tbase ? Tbase.filter(t => s.has(t)) : tl.slice(); continue; }
+      if (arcs.length === 1 && !tl.length) { const a = arcs[0], i = a >> 1; allow[i] &= (a & 1) ? ~6 : ~10; continue; }
+      const ci = clauses.length; clauses.push({arcs, tl}); for (const a of arcs) arcCl[a].push(ci);
+    }
+  }
+  if (Kt) { if (!Tbase) { Tbase = []; for (let t = 0; t < NT; t++) if (Tok[t]) Tbase.push(t); } } else Tbase = [];
+  if (Kt && !Tbase.length) bad = true;
+  const F = [], free = [];
+  for (let i = 0; i < E; i++) { if (!old.e[i]) continue; if (!allow[i]) bad = true; else if (!(allow[i] & 1)) F.push(i); else if (allow[i] & 14) free.push(i); }
+  if (F.length > Kc + Ko) bad = true;
+  const res = {bad, exact: false, determined: false, count: 0, leaves: 0, possible: new Uint8Array(E), tunPossible: new Uint8Array(NT), list: wantList ? [] : null, F};
+  if (bad) return res;
+  const alive = new Int16Array(clauses.length); clauses.forEach((c, i) => alive[i] = c.arcs.length);
+  const broken = [], changedLeaves = new Float64Array(E), chosen = [], stamp = new Int32Array(NT);
+  let nodes = 0, aborted = false, gone = 0, one = 0, brokenHard = 0, stampN = 0;
+  function place(i, st){ if (st === 1) gone++; else one++; chosen.push([i, st]); const rec = [];
+    for (const k of KILL[st]) for (const ci of arcCl[2 * i + k]) if (--alive[ci] === 0) { broken.push(ci); rec.push(ci); if (!clauses[ci].tl.length) brokenHard++; }
+    return rec; }
+  function unplace(i, st, rec){
+    for (const k of KILL[st]) for (const ci of arcCl[2 * i + k]) alive[ci]++;
+    for (let j = 0; j < rec.length; j++) { broken.pop(); if (!clauses[rec[j]].tl.length) brokenHard--; }
+    chosen.pop(); if (st === 1) gone--; else one--; }
+  function leaf(){
+    let ts = 1, tset = null;
+    if (Kt) { tset = Tbase;
+      for (const ci of broken) { stampN++; for (const t of clauses[ci].tl) stamp[t] = stampN; tset = tset.filter(t => stamp[t] === stampN); if (!tset.length) return; }
+      ts = tset.length; for (const t of tset) res.tunPossible[t] = 1; }
+    res.leaves++; res.count += ts;
+    for (const [i, st] of chosen) { res.possible[i] |= 1 << st; changedLeaves[i]++; }
+    if (res.list && res.count <= wantList) res.list.push({ch: chosen.map(x => x.slice()), t: tset ? tset.slice() : [-1]});
+  }
+  function dfsF(k){
+    if (aborted || brokenHard) return; if (++nodes > cap) { aborted = true; return; }
+    if (k === F.length) return dfsFree(0);
+    const i = F[k];
+    for (let st = 1; st <= 3; st++) { if (!(allow[i] & (1 << st)) || (st === 1 ? gone >= Kc : one >= Ko)) continue;
+      const rec = place(i, st); dfsF(k + 1); unplace(i, st, rec); }
+  }
+  function dfsFree(from){
+    if (aborted || brokenHard) return; if (++nodes > cap) { aborted = true; return; }
+    if (gone === Kc && one === Ko) return leaf();
+    for (let j = from; j < free.length; j++) { const i = free[j];
+      for (let st = 1; st <= 3; st++) { if (!(allow[i] & (1 << st)) || (st === 1 ? gone >= Kc : one >= Ko)) continue;
+        const rec = place(i, st); dfsFree(j + 1); unplace(i, st, rec); if (aborted) return; } }
+  }
+  dfsF(0);
+  if (aborted) { res.count = Infinity; for (let i = 0; i < E; i++) if (old.e[i]) res.possible[i] = allow[i]; for (const t of Tbase) res.tunPossible[t] = 1; res.list = null; return res; }
+  res.exact = true;
+  for (let i = 0; i < E; i++) if (old.e[i] && changedLeaves[i] < res.leaves) res.possible[i] |= 1;
+  if (res.list && res.count > wantList) res.list = null;
+  if (!res.leaves) res.bad = true;
+  res.determined = res.count === 1;
+  return res;
+}
+
+/* ---------- the inspector (par): never sees the answer ---------- */
+function bestSplit(m, old, list, probed){
+  const cities = []; for (const h of list) for (const t of h.t) cities.push(applyChanges(m, old, h.ch, t));
+  const outs = cities.map(c => adj(m, c)); let best = -1, bs = Infinity;
+  for (let s = 0; s < m.N; s++) { if (probed.has(s)) continue; const g = new Map();
+    for (let k = 0; k < cities.length; k++) { const key = String.fromCharCode.apply(null, dists(m, cities[k], s, outs[k])); g.set(key, (g.get(key) || 0) + 1); }
+    let sc = 0; for (const n of g.values()) sc += n * n;
+    if (sc < bs) { bs = sc; best = s; } }
+  return best;
+}
+function heurPick(m, old, K, probed){
+  let best = -1, bs = -1;
+  for (let s = 0; s < m.N; s++) { if (probed.has(s)) continue; let sc = 0;
+    for (let i = 0; i < m.E; i++) { if (!old.e[i]) continue; const p = K.possible[i]; if (!(p & (p - 1))) continue;
+      const dd = Math.min(m.man(s, m.edges[i][0]), m.man(s, m.edges[i][1])); sc += dd === 0 ? 3 : 1 / (1 + dd); }
+    for (const t of m.tunOf[s]) if (K.tunPossible[t]) sc += .3;
+    if (sc > bs) { bs = sc; best = s; } }
+  return best;
+}
+function suggest(m, old, K, probes){ const probed = new Set(probes.map(p => p.s)); return K.list && K.list.length ? bestSplit(m, old, K.list, probed) : heurPick(m, old, K, probed); }
+function centre(m){ return ((m.H - 1) >> 1) * m.W + ((m.W - 1) >> 1); }
+function rival(m, old, today, spec, start, cap){
+  cap = cap || 8; const out = adj(m, today), probes = [], probed = new Set(); let s = start;
+  while (true) {
+    probes.push({s, d: dists(m, today, s, out)}); probed.add(s);
+    const K = knowA(m, old, spec, probes, {list: 1500});
+    if (K.determined) return {n: probes.length, path: probes.map(p => p.s)};
+    if (probes.length >= cap) return {n: cap + 1, path: probes.map(p => p.s)};
+    s = K.list ? bestSplit(m, old, K.list, probed) : heurPick(m, old, K, probed);
+  }
+}
+
+/* How conspicuous is each change: the share of corners whose courier would prove it */
+function shadows(m, old, today){
+  const out = adj(m, today), D = []; for (let s = 0; s < m.N; s++) D.push(dists(m, today, s, out));
+  return diffOf(m, old, today).ch.map(([i, st]) => { const [a, b] = m.edges[i]; let n = 0;
+    for (const d of D) { const ab = d[b] > d[a] + 1, ba = d[a] > d[b] + 1; if (st === 1 ? (ab || ba) : st === 2 ? ba : ab) n++; }
+    return {i, st, vis: n / m.N}; });
+}
+
+/* ---------- generator ---------- */
+function oldMap(m, r, roads){
+  const old = blank(m.W, m.H); old.e.fill(1);
+  const order = [...Array(m.E).keys()]; for (let i = order.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [order[i], order[j]] = [order[j], order[i]]; }
+  let n = m.E; for (const i of order) { if (n <= roads) break; old.e[i] = 0; if (strong(m, old)) n--; else old.e[i] = 1; }
+  return old;
+}
+function generateA(W, H, seed, opt){
+  const m = meta(W, H), r = rng(seed >>> 0);
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const old = oldMap(m, r, opt.roads), today = clone(old), used = new Set(); let ok = true;
+    const pick = () => { for (let k = 0; k < 80; k++) { const i = (r() * m.E) | 0; if (today.e[i] !== 1) continue;
+      const [a, b] = m.edges[i]; if (used.has(a) || used.has(b)) continue; return i; } return -1; };
+    const put = (mk) => { for (let k = 0; k < 40; k++) { const i = pick(); if (i < 0) return false; today.e[i] = mk();
+      if (strong(m, today)) { used.add(m.edges[i][0]); used.add(m.edges[i][1]); return true; } today.e[i] = 1; } return false; };
+    for (let k = 0; k < opt.gone && ok; k++) ok = put(() => 0);
+    for (let k = 0; k < opt.one && ok; k++) ok = put(() => r() < .5 ? 2 : 3);
+    if (!ok) continue;
+    if (opt.tun) { let placed = false;
+      for (let k = 0; k < 200 && !placed; k++) { const t = (r() * m.tun.length) | 0, [u, w] = m.tun[t];
+        if (m.man(u, w) < (opt.tunMin || 4) || used.has(u) || used.has(w)) continue; today.t = t; placed = true; }
+      if (!placed) continue; }
+    if (opt.vis) { const sh = shadows(m, old, today); if (sh.length && Math.min(...sh.map(x => x.vis)) < opt.vis) continue; }
+    return {W, H, old, today, spec: {gone: opt.gone, one: opt.one, tun: opt.tun ? 1 : 0}};
+  }
+  return null;
+}
+/* a city whose inspector par lands in range */
+function makeCity(W, H, seed, opt, pr){
+  const m = meta(W, H); let best = null;
+  for (let k = 0; k < 40; k++) { const sd = (seed + k * 7919) >>> 0, g = generateA(W, H, sd, opt); if (!g) continue;
+    const rv = rival(m, g.old, g.today, g.spec, centre(m), 8);
+    const c = Object.assign(g, {seed: sd, par: rv.n, rivalPath: rv.path});
+    if (rv.n >= pr[0] && rv.n <= pr[1]) return c;
+    if (!best || Math.abs(rv.n - pr[0]) < Math.abs(best.par - pr[0])) best = c; }
+  return best;
+}
+function townName(seed){
+  const r = rng((seed ^ 0x9e3779b9) >>> 0);
+  const A = ['Ash', 'Elm', 'Fog', 'Mist', 'Moor', 'Raven', 'Wren', 'Hollow', 'Thorn', 'Brook', 'Gloam', 'Lantern', 'Candle', 'Willow', 'Crow', 'Bramble', 'Owl', 'Hazel'];
+  const B = ['bury', 'wick', 'field', 'ford', 'haven', 'mere', 'gate', 'stead', 'ton', 'worth', 'combe', 'by'];
+  return {town: A[(r() * A.length) | 0] + B[(r() * B.length) | 0], year: 1931 + ((r() * 38) | 0)};
+}
+
+/* ---------- friend links: old map + changes, packed, checksummed, scrambled ---------- */
+function encode(W, H, old, ch, t){
+  const m = meta(W, H), bits = [], put = (v, n) => { for (let k = n - 1; k >= 0; k--) bits.push((v >> k) & 1); };
+  put(W - 4, 2); put(H - 4, 2);
+  for (let i = 0; i < m.E; i++) put(old.e[i] ? 1 : 0, 1);
+  const list = []; for (let i = 0; i < m.E; i++) if (ch[i]) list.push([i, ch[i]]);
+  put(list.length, 3); for (const [i, s] of list) { put(i, 7); put(s, 2); }
+  put(t >= 0 ? 1 : 0, 1); if (t >= 0) put(t, 10);
+  while (bits.length % 8) bits.push(0);
+  const bytes = []; for (let k = 0; k < bits.length; k += 8) { let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[k + j]; bytes.push(b); }
+  let sum = 0x5a; for (const b of bytes) sum = (sum * 31 + b) & 255; bytes.push(sum);
+  const r = rng(0x60d5);
+  return btoa(String.fromCharCode(...bytes.map(b => b ^ ((r() * 256) | 0)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decode(code){
+  try {
+    const raw = atob(code.replace(/-/g, '+').replace(/_/g, '/')); const r = rng(0x60d5);
+    const bytes = [...raw].map(ch => ch.charCodeAt(0) ^ ((r() * 256) | 0));
+    if (bytes.length < 4) return null;
+    const sumGot = bytes.pop(); let sum = 0x5a; for (const b of bytes) sum = (sum * 31 + b) & 255; if (sum !== sumGot) return null;
+    let pos = 0; const get = n => { let v = 0; for (let k = 0; k < n; k++) { const byte = bytes[pos >> 3]; if (byte === undefined) throw 0; v = (v << 1) | ((byte >> (7 - (pos & 7))) & 1); pos++; } return v; };
+    const W = 4 + get(2), H = 4 + get(2); if (W < 5 || W > 6 || H < 5 || H > 6) return null;
+    const m = meta(W, H), old = blank(W, H); for (let i = 0; i < m.E; i++) old.e[i] = get(1);
+    const n = get(3), ch = new Int8Array(m.E), list = [];
+    for (let k = 0; k < n; k++) { const i = get(7), s = get(2); if (i >= m.E || !old.e[i] || !s || ch[i]) return null; ch[i] = s; list.push([i, s]); }
+    let t = -1; if (get(1)) { t = get(10); if (t >= m.tun.length) return null; }
+    if (!list.length && t < 0) return null;
+    const today = applyChanges(m, old, list, t);
+    if (!strong(m, old) || !strong(m, today)) return null;
+    let gone = 0, one = 0; for (const [, s] of list) s === 1 ? gone++ : one++;
+    if (gone + one > 4) return null;
+    return {W, H, old, today, ch, t, spec: {gone, one, tun: t >= 0 ? 1 : 0}};
+  } catch (e) { return null; }
+}
+
+return {rng, meta, name, streetName, blank, clone, adj, dists, strong, KILL, applyChanges, diffOf, priorCount, knowA,
+  bestSplit, heurPick, suggest, centre, rival, shadows, generateA, makeCity, townName, encode, decode};
+})();
+
+
+/* ===================== Ghost Roads UI ===================== */
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const LS = {
+  get(k, d){ try { const v = localStorage.getItem('gr2:' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v){ try { localStorage.setItem('gr2:' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const BUDGET = 6, UN = -999, LETTERS = 'ABCDEFGH';
+const DAY0 = Date.UTC(2026, 10, 28); // Daily #1 = Sat 28 Nov 2026, local midnight rollover
+const dayNo = (d = new Date()) => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - DAY0) / 864e5) + 1;
+const dayLabel = n => new Date(DAY0 + (n - 1) * 864e5).toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC'});
+const ROT = [{gone: 2, one: 0, tun: 1}, {gone: 2, one: 1, tun: 0}, {gone: 2, one: 1, tun: 1}, {gone: 3, one: 0, tun: 1}, {gone: 1, one: 1, tun: 1}, {gone: 3, one: 1, tun: 0}, {gone: 2, one: 1, tun: 1}];
+const DIFF = {
+  easy:   {label: 'Easy',   W: 5, H: 5, opt: {roads: 31, gone: 1, one: 0, tun: 1, vis: .35}, pr: [2, 3]},
+  normal: {label: 'Normal', W: 6, H: 6, opt: {roads: 48, gone: 2, one: 1, tun: 1, vis: .3},  pr: [2, 4]},
+  hard:   {label: 'Hard',   W: 6, H: 6, opt: {roads: 50, gone: 3, one: 1, tun: 1, vis: .22}, pr: [3, 5]},
+};
+const S = {mode: 'daily', g: null, games: {}, tool: 'gone', armed: false, pendTun: -1, undo: [], pop: -1, flash: -1, hint: '', view: 'truth', arch: null, ask: -1, friend: null};
+const plural = (n, a, b) => n === 1 ? a : b;
+const fmt = n => n === Infinity ? '10k+' : n >= 1e6 ? (n / 1e6).toFixed(n < 1e7 ? 1 : 0) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n.toLocaleString('en-US');
+let toastT = 0;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+
+/* ---------- games ---------- */
+function dailySeed(n){ return (Math.imul(n, 2654435761) ^ 0x51ed) >>> 0; }
+function buildDaily(n){
+  const spec = ROT[(n - 1) % ROT.length];
+  return GR.makeCity(6, 6, dailySeed(n), Object.assign({roads: 48, vis: .3}, spec), (n - 1) % ROT.length === 0 ? [2, 3] : [3, 4]);
+}
+function makeGame(city, info){
+  const m = GR.meta(city.W, city.H);
+  const g = {m, W: city.W, H: city.H, old: city.old, today: city.today, spec: city.spec, par: city.par, rivalPath: city.rivalPath, seed: city.seed,
+    key: info.key, kind: info.kind, dayN: info.dayN || 0, diff: info.diff || '', code: info.code || '',
+    town: GR.townName(city.seed), outT: GR.adj(m, city.today), prior: GR.priorCount(m, city.old, city.spec),
+    probes: [], marks: {e: new Int8Array(m.E), t: -1}, hints: 0, done: false, result: null, active: -1, funnel: []};
+  const sv = LS.get('g:' + g.key, null);
+  if (sv && Array.isArray(sv.probes)) {
+    for (const s of sv.probes) if (s >= 0 && s < m.N && !g.probes.some(p => p.s === s)) g.probes.push({s, d: GR.dists(m, g.today, s, g.outT)});
+    if (sv.marks && sv.marks.e && sv.marks.e.length === m.E) { sv.marks.e.forEach((x, i) => { if (city.old.e[i] && x >= 0 && x <= 3) g.marks.e[i] = x; }); if (sv.marks.t >= -1 && sv.marks.t < m.tun.length) g.marks.t = sv.marks.t; }
+    g.hints = sv.hints || 0; g.done = !!sv.done && !!sv.result; g.result = sv.result || null;
+    g.active = g.probes.length ? Math.max(0, Math.min(sv.active == null ? g.probes.length - 1 : sv.active, g.probes.length - 1)) : -1;
+  }
+  g.funnel = [g.prior]; const pr = []; for (const p of g.probes) { pr.push(p); g.funnel.push(countFit(g, pr)); }
+  return g;
+}
+function countFit(g, probes){ const K = GR.knowA(g.m, g.old, g.spec, probes, {}); return K.exact ? K.count : Infinity; }
+function save(){ const g = S.g; if (!g) return;
+  LS.set('g:' + g.key, {probes: g.probes.map(p => p.s), marks: {e: [...g.marks.e], t: g.marks.t}, hints: g.hints, done: g.done, result: g.result, active: g.active}); }
+function dailyGame(){ const n = dayNo(); const key = 'd:' + n; if (!S.games[key]) S.games[key] = makeGame(buildDaily(n), {key, kind: 'daily', dayN: n}); return S.games[key]; }
+function practiceGame(fresh){
+  let cur = LS.get('pcur', null);
+  if (fresh || !cur || !DIFF[cur.diff]) { const diff = (fresh && fresh.diff) || (cur && DIFF[cur.diff] ? cur.diff : 'normal'); cur = {diff, seed: (Math.random() * 2147483647) >>> 0}; LS.set('pcur', cur); }
+  const key = 'p:' + cur.diff + ':' + cur.seed;
+  if (!S.games[key]) { const D = DIFF[cur.diff]; S.games[key] = makeGame(GR.makeCity(D.W, D.H, cur.seed, D.opt, D.pr), {key, kind: 'practice', diff: cur.diff}); }
+  return S.games[key];
+}
+function friendGame(code){
+  const key = 'f:' + code; if (S.games[key]) return S.games[key];
+  const c = GR.decode(code); if (!c) return null;
+  const m = GR.meta(c.W, c.H); let h = 7; for (const ch of code) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0;
+  const rv = GR.rival(m, c.old, c.today, c.spec, GR.centre(m), 8);
+  return S.games[key] = makeGame({W: c.W, H: c.H, old: c.old, today: c.today, spec: c.spec, seed: h, par: rv.n, rivalPath: rv.path}, {key, kind: 'friend', code});
+}
+
+/* ---------- theory and evidence ---------- */
+function markList(g){ const ch = []; for (let i = 0; i < g.m.E; i++) if (g.marks.e[i]) ch.push([i, g.marks.e[i]]); return ch; }
+function theory(g){ return GR.applyChanges(g.m, g.old, markList(g), g.marks.t); }
+function fits(g, city){
+  const th = city || theory(g), out = GR.adj(g.m, th);
+  return g.probes.map(p => { const pred = GR.dists(g.m, th, p.s, out), delta = new Int16Array(g.m.N); let n = 0;
+    for (let v = 0; v < g.m.N; v++) { const dl = pred[v] < 0 ? UN : p.d[v] - pred[v]; delta[v] = dl; if (dl) n++; }
+    return {pred, delta, n}; });
+}
+function markCounts(g){ let gone = 0, one = 0; for (const x of g.marks.e) { if (x === 1) gone++; else if (x >= 2) one++; } return {gone, one, tun: g.marks.t >= 0 ? 1 : 0}; }
+const need = g => g.spec.gone + g.spec.one + g.spec.tun;
+const nm = (g, v) => GR.name(g.m, v);
+
+/* ---------- actions ---------- */
+function pushUndo(){ const g = S.g; S.undo.push({e: Int8Array.from(g.marks.e), t: g.marks.t}); if (S.undo.length > 80) S.undo.shift(); }
+function undo(){ const g = S.g; if (!g || g.done || !S.undo.length) return; const u = S.undo.pop(); g.marks.e = u.e; g.marks.t = u.t; S.hint = ''; save(); render(); }
+function sendCourier(v){
+  const g = S.g; if (!g || g.done) return;
+  if (g.probes.length >= BUDGET) { toast('No couriers left. Submit your theory!'); S.armed = false; render(); return; }
+  if (g.probes.some(p => p.s === v)) { toast(`You already sent a courier from ${nm(g, v)}.`); return; }
+  g.probes.push({s: v, d: GR.dists(g.m, g.today, v, g.outT)});
+  g.active = g.probes.length - 1; S.armed = false; S.pop = g.active; S.ask = -1; S.hint = ''; S.flash = -1;
+  g.funnel.push(countFit(g, g.probes));
+  save(); render();
+}
+function onStreet(i){
+  if (S.mode === 'arch') return archStreet(i);
+  const g = S.g; if (!g || g.done) return;
+  S.ask = -1; hideTip();
+  if (S.armed) { toast('Tap a corner (a dot) to send the courier from there.'); return; }
+  if (!g.old.e[i]) return;
+  const cur = g.marks.e[i], k = markCounts(g); let nx = cur;
+  if (S.tool === 'gone') {
+    if (cur === 1) nx = 0;
+    else { if (!g.spec.gone) return toast('No streets are gone this time.'); if (k.gone >= g.spec.gone) return toast(`The rumour says only ${g.spec.gone} ${plural(g.spec.gone, 'street is', 'streets are')} gone. Unmark one first.`); nx = 1; }
+  } else if (S.tool === 'one') {
+    if (cur === 2) nx = 3; else if (cur === 3) nx = 0;
+    else { if (!g.spec.one) return toast('No street became one-way this time.'); if (k.one >= g.spec.one) return toast(`The rumour says only ${g.spec.one} one-way ${plural(g.spec.one, 'street', 'streets')}. Unmark one first.`); nx = 2; }
+  } else { toast('A tunnel joins two corners: tap a corner (a dot), then another.'); return; }
+  pushUndo(); g.marks.e[i] = nx; S.hint = ''; save(); render();
+}
+function onCorner(v){
+  if (S.mode === 'arch') return archCorner(v);
+  const g = S.g; if (!g) return;
+  if (S.armed) return sendCourier(v);
+  if (!g.done && S.tool === 'tun') {
+    if (!g.spec.tun) return toast('No tunnel was dug this time.');
+    if (S.pendTun < 0) {
+      if (g.marks.t >= 0 && g.m.tun[g.marks.t].includes(v)) { pushUndo(); g.marks.t = -1; S.hint = ''; save(); render(); toast('Tunnel removed.'); return; }
+      S.pendTun = v; render(); toast(`Tunnel from ${nm(g, v)}: now tap the other end.`); return; }
+    if (S.pendTun === v) { S.pendTun = -1; render(); return; }
+    const t = g.m.tunIdx[S.pendTun * g.m.N + v];
+    if (t < 0) return toast('A tunnel joins corners at least 3 blocks apart.');
+    pushUndo(); g.marks.t = t; S.pendTun = -1; S.hint = ''; save(); render(); return;
+  }
+  S.ask = S.ask === v ? -1 : v; render();
+}
+function setTool(t){ S.tool = t; S.pendTun = -1; S.armed = false; if (S.arch) S.arch.pendTun = -1; render(); }
+function arm(){ const g = S.g; if (!g || g.done) return; if (g.probes.length >= BUDGET) return toast('No couriers left. Submit your theory!'); S.armed = !S.armed; S.pendTun = -1; S.ask = -1; render(); }
+
+function hint(){
+  const g = S.g; if (!g || g.done) return;
+  if (!g.probes.length) { S.hint = 'Start with a courier: press <b>📡 Send courier</b>, then tap any corner. A corner near the middle sees the most.'; render(); return; }
+  g.hints++; save();
+  const F = fits(g); let best = null;
+  F.forEach((f, k) => { for (let v = 0; v < g.m.N; v++) { const dl = f.delta[v]; if (!dl) continue; const mag = dl === UN ? 99 : Math.abs(dl);
+    if (!best || mag > best.mag) best = {k, v, dl, mag, pred: f.pred[v], obs: g.probes[k].d[v]}; } });
+  if (best) { g.active = best.k; S.flash = best.v; const L = LETTERS[best.k], c = nm(g, best.v);
+    S.hint = best.dl === UN ? `Courier <b>${L}</b> reached <b>${c}</b> in ${best.obs} min, but your theory can't reach it at all. You've closed off too much.`
+      : best.dl > 0 ? `Courier <b>${L}</b> reached <b>${c}</b> in ${best.obs} min, but your theory says ${best.pred}. A street your theory uses on the way there must be <b>gone or one-way</b>.`
+      : `Courier <b>${L}</b> reached <b>${c}</b> in ${best.obs} min, but your theory says ${best.pred}. There's a <b>shortcut</b> you're missing: a tunnel, or a street you marked gone that's still there.`;
+    render(); return; }
+  const k = markCounts(g), have = k.gone + k.one + k.tun;
+  const K = GR.knowA(g.m, g.old, g.spec, g.probes, {list: 1500});
+  const sug = g.probes.length < BUDGET ? GR.suggest(g.m, g.old, K, g.probes) : -1;
+  const sugTxt = sug >= 0 ? ` A courier from <b>${nm(g, sug)}</b> would narrow it down the most.` : '';
+  S.flash = sug;
+  if (have < need(g)) S.hint = `Your theory fits every courier, but you've marked ${have} of ${need(g)} changes. The rest haven't cast a shadow yet.${sugTxt}`;
+  else if (K.exact && K.count === 1) { S.hint = 'Only one city fits all your couriers, and it\'s your theory. Submit it!'; S.flash = -1; }
+  else S.hint = `Your theory fits every courier, but ${K.exact ? fmt(K.count - 1) + ' other ' + plural(K.count - 1, 'city fits', 'cities fit') : 'lots of other cities fit'} the evidence too.${sugTxt}`;
+  render();
+}
+
+/* ---------- grading ---------- */
+function grade(g){
+  const m = g.m, tr = GR.diffOf(m, g.old, g.today), mk = g.marks, items = [];
+  for (const [i] of tr.ch.filter(x => x[1] === 1)) items.push({kind: 'gone', i, res: mk.e[i] === 1 ? 'g' : mk.e[i] ? 'y' : 'b'});
+  for (const [i, st] of tr.ch.filter(x => x[1] !== 1)) items.push({kind: 'one', i, st, res: mk.e[i] === st ? 'g' : mk.e[i] ? 'y' : 'b'});
+  if (tr.t >= 0) { const [u, w] = m.tun[tr.t]; let res = 'b';
+    if (mk.t === tr.t) res = 'g'; else if (mk.t >= 0) { const [a, b] = m.tun[mk.t]; if (a === u || a === w || b === u || b === w) res = 'y'; }
+    items.push({kind: 'tun', t: tr.t, res}); }
+  const K = GR.knowA(m, g.old, g.spec, g.probes, {});
+  return {items, found: items.filter(x => x.res === 'g').length, total: items.length, used: g.probes.length, par: g.par, hints: g.hints,
+    funnel: g.funnel.slice(), left: K.exact ? K.count : Infinity, fitN: fits(g).reduce((s, f) => s + f.n, 0), path: g.probes.map(p => p.s)};
+}
+const TILE = {g: '🟩', y: '🟨', b: '⬛'}, KIND = {gone: '👻', one: '➡️', tun: '🚇'};
+function shareText(g){
+  const r = g.result, head = g.kind === 'daily' ? `Ghost Roads #${g.dayN}` : g.kind === 'practice' ? `Ghost Roads practice (${DIFF[g.diff].label})` : 'Ghost Roads · a friend\'s city';
+  return [head + ' · ' + g.town.town,
+    r.items.map(x => TILE[x.res]).join('') + ` ${r.found}/${r.total} changes found`,
+    '📡'.repeat(r.used) + ` ${r.used} ${plural(r.used, 'courier', 'couriers')} (par ${r.par})` + (r.hints ? ` · 💡${r.hints}` : ''),
+    '🔎 ' + r.funnel.map(fmt).join(' → ')].join('\n');
+}
+function verdict(r){
+  if (r.found === r.total) return r.used <= r.par ? (r.used < r.par ? '🏆 Under par!' : '🏆 Perfect, at par!') : '🗺️ Map fixed!';
+  return r.found >= r.total - 1 ? '😮 So close!' : '👻 The city keeps its secrets';
+}
+function luckLine(r){
+  if (r.left === 1) return r.found === r.total ? 'Your couriers left only one possible city, and you found it. Pure deduction.' : 'Your couriers had already narrowed it to one possible city, so the evidence pointed to the answer.';
+  if (r.left === Infinity) return 'Lots of cities still fit your couriers, so this was mostly a guess.';
+  return `${fmt(r.left)} cities still fit your couriers, so ${r.found === r.total ? 'you also got a little lucky' : 'part of this was a guess'}.`;
+}
+function finish(){ const g = S.g; if (!g || g.done) return; g.result = grade(g); g.done = true; S.armed = false; S.pendTun = -1; S.view = 'truth'; S.hint = ''; save(); closeDlg(); render(); showResult(); }
+
+/* ---------- dialogs ---------- */
+function openDlg(html){ $('#dlgBody').innerHTML = html; const d = $('#dlg'); if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } } }
+function closeDlg(){ const d = $('#dlg'); if (d.open) { try { d.close(); } catch (e) { d.removeAttribute('open'); } } }
+function askSubmit(){
+  const g = S.g; if (!g || g.done) return;
+  const F = fits(g), sur = F.reduce((s, f) => s + f.n, 0), k = markCounts(g), have = k.gone + k.one + k.tun;
+  openDlg(`<h2>Submit your theory?</h2>
+    <p>You've marked <b>${have} of ${need(g)}</b> changes and used <b>${g.probes.length}</b> ${plural(g.probes.length, 'courier', 'couriers')} (par ${g.par}).</p>
+    <p>${!g.probes.length ? 'You haven\'t sent any couriers, so this would be a pure guess.' : sur ? `<span style="color:var(--late);font-weight:650">${sur} ${plural(sur, 'corner still doesn\'t', 'corners still don\'t')} match your theory.</span>` : '<span style="color:var(--good);font-weight:650">Your theory explains every courier.</span>'}</p>
+    <div class="acts"><button class="btn ghost" data-act="close">Keep investigating</button><button class="btn primary" data-act="submit" id="confirmSubmit">Submit</button></div>`);
+}
+function showResult(){
+  const g = S.g, r = g.result; if (!r) return;
+  const lab = x => x.kind === 'tun' ? `Tunnel ${GR.name(g.m, g.m.tun[x.t][0])}↔${GR.name(g.m, g.m.tun[x.t][1])}` : (x.kind === 'gone' ? 'Gone: ' : 'One-way: ') + GR.streetName(g.m, x.i);
+  openDlg(`<h2>${verdict(r)}</h2>
+    <div class="tiles">${r.items.map(x => `<div class="tile ${x.res}" title="${lab(x)}">${KIND[x.kind]}</div>`).join('')}</div>
+    <div class="stat"><span>Changes found</span><b>${r.found} / ${r.total}</b></div>
+    <div class="stat"><span>Couriers used</span><b>${r.used} (par ${r.par})</b></div>
+    ${r.hints ? `<div class="stat"><span>Hints</span><b>${r.hints}</b></div>` : ''}
+    <div class="stat"><span>Possible cities, courier by courier</span><b></b></div>
+    <div class="funnel">🔎 ${r.funnel.map(fmt).join(' → ')}</div>
+    <p class="small">${luckLine(r)}<br>The inspector opened from ${GR.name(g.m, g.rivalPath[0])} and needed ${g.par}: ${g.rivalPath.map(v => GR.name(g.m, v)).join(' → ')}.</p>
+    <textarea class="share" id="shareTxt" rows="4" readonly>${shareText(g)}</textarea>
+    <div class="acts"><button class="btn ghost" data-act="close">See the city</button><button class="btn primary" data-act="copy">Copy result</button></div>`);
+}
+function copyText(txt, el){
+  const done = () => toast('Copied!');
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, () => fallback());
+  else fallback();
+  function fallback(){ if (el) { el.focus(); el.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Select the text and copy it.'); } } else toast('Select the text and copy it.'); }
+}
+function helpHTML(){
+  return `<h2>How to play</h2>
+  <ol class="steps">
+    <li><span class="n">1</span><div><b>You have an old map.</b> Since it was drawn, a few things changed. The rumour says how many: streets that are <b>gone</b> 👻, streets that became <b>one-way</b> ➡️, and maybe a <b>tunnel</b> 🚇.</div></li>
+    <li><span class="n">2</span><div><b>Send couriers.</b> Tap a corner: a courier reports how many minutes it took to reach <i>every</i> corner (1 minute per block, always the fastest way).</div></li>
+    <li><span class="n">3</span><div><b>Spot the surprises.</b> <span style="color:var(--late);font-weight:650">Late</span> corners have a blocked street on the way. <span style="color:var(--early);font-weight:650">Early</span> ones found a shortcut.</div></li>
+    <li><span class="n">4</span><div><b>Mark what changed</b> until your theory explains every courier, then submit. Fewer couriers is better.</div></li>
+  </ol>
+  <svg class="help-svg" viewBox="0 0 ${2 * 46 + 3 * 84} ${2 * 46 + 84}">${helpDiagram()}</svg>
+  <p class="small">Courier <b>A</b> left A1. On the old map C1 is 2 minutes away, but it took 4: the courier had to go round. So <b>B1–C1 must be gone</b> (or one-way). Mark it, and the surprise disappears.</p>
+  <div class="acts"><button class="btn primary" data-act="close">Let's go</button></div>`;
+}
+function helpDiagram(){
+  const m = GR.meta(4, 2), old = GR.blank(4, 2); old.e.fill(1);
+  const today = GR.clone(old); const i = m.edgeAt[1 * m.N + 2]; today.e[i] = 0;
+  const d = GR.dists(m, today, 0), pred = GR.dists(m, old, 0), delta = new Int16Array(m.N); for (let v = 0; v < m.N; v++) delta[v] = d[v] - pred[v];
+  return mapSVG({m, old, seed: 5, ov: {e: new Int8Array(m.E), t: -1}, probe: {s: 0, d, delta, letter: 'A'}, labels: true});
+}
+
+/* ---------- map drawing ---------- */
+const SP = 84, MG = 46;
+const PX = (m, v) => MG + (v % m.W) * SP, PY = (m, v) => MG + ((v / m.W) | 0) * SP;
+function blocksSVG(m, old, seed){
+  const r = GR.rng((seed ^ 0xb10c) >>> 0), R = 9.5; let s = '';
+  for (let br = 0; br < m.H - 1; br++) for (let bc = 0; bc < m.W - 1; bc++) {
+    const x = MG + bc * SP + R, y = MG + br * SP + R, w = SP - 2 * R, kind = r();
+    s += `<rect class="blk" x="${x}" y="${y}" width="${w}" height="${w}" rx="5"/>`;
+    if (kind < .26) { s += `<rect class="parkf" x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${w - 8}" rx="8"/>`;
+      for (let k = 0; k < 3; k++) s += `<circle class="treef" cx="${(x + 14 + r() * (w - 28)).toFixed(1)}" cy="${(y + 14 + r() * (w - 28)).toFixed(1)}" r="${(6 + r() * 4).toFixed(1)}"/>`; }
+    else { const n = 2 + ((r() * 3) | 0), hw = (w - 14) / 2;
+      for (let k = 0; k < 4; k++) { if (k >= n && r() < .7) continue; const cx = x + 5 + (k % 2) * (hw + 4), cy = y + 5 + ((k / 2) | 0) * (hw + 4);
+        const ww = hw * (.7 + r() * .3), hh = hw * (.7 + r() * .3); s += `<rect class="roof${1 + ((r() * 3) | 0)}" x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" width="${ww.toFixed(1)}" height="${hh.toFixed(1)}" rx="2"/>`; } }
+  }
+  for (let i = 0; i < m.E; i++) { if (old.e[i]) continue; const [a, b] = m.edges[i], ca = a % m.W, ra = (a / m.W) | 0;
+    if (b === a + 1) { if (ra > 0 && ra < m.H - 1) s += `<rect class="gapfill" x="${MG + ca * SP + R}" y="${MG + ra * SP - R - 1}" width="${SP - 2 * R}" height="${2 * R + 2}"/>`; }
+    else if (ca > 0 && ca < m.W - 1) s += `<rect class="gapfill" x="${MG + ca * SP - R - 1}" y="${MG + ra * SP + R}" width="${2 * R + 2}" height="${SP - 2 * R}"/>`; }
+  return s;
+}
+const L = (m, i) => { const [a, b] = m.edges[i]; return `x1="${PX(m, a)}" y1="${PY(m, a)}" x2="${PX(m, b)}" y2="${PY(m, b)}"`; };
+function arrowSVG(m, i, st){
+  const [a, b] = m.edges[i]; let x1 = PX(m, a), y1 = PY(m, a), x2 = PX(m, b), y2 = PY(m, b);
+  if (st === 3) [x1, y1, x2, y2] = [x2, y2, x1, y1];
+  const ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+  return `<g transform="translate(${(x1 + x2) / 2},${(y1 + y2) / 2}) rotate(${ang})"><path class="arr" d="M-15,-5 L-5,0 L-15,5 Z M0,-5 L10,0 L0,5 Z"/></g>`;
+}
+function tunD(m, t){
+  const [u, w] = m.tun[t], x1 = PX(m, u), y1 = PY(m, u), x2 = PX(m, w), y2 = PY(m, w);
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, k = .2;
+  return `M${x1},${y1} Q${(mx - (y2 - y1) * k).toFixed(1)},${(my + (x2 - x1) * k).toFixed(1)} ${x2},${y2}`;
+}
+/* cfg: m, old, seed, ov{e,t}, probe{s,d,delta,letter,others}, halos[], wrong[], hits, slots, pend, flash, pop, ask */
+function mapSVG(c){
+  const m = c.m, ov = c.ov; let s = `<rect class="paper" x="0" y="0" width="${2 * MG + (m.W - 1) * SP}" height="${2 * MG + (m.H - 1) * SP}"/>`;
+  s += blocksSVG(m, c.old, c.seed);
+  if (c.slots) for (let i = 0; i < m.E; i++) if (!c.old.e[i]) s += `<line class="slot" ${L(m, i)}/>`;
+  if (c.halos) for (const h of c.halos) s += h.t >= 0 ? `<path class="halo ${h.cls}" d="${tunD(m, h.t)}"/>` : `<line class="halo ${h.cls}" ${L(m, h.i)}/>`;
+  const drawn = i => c.old.e[i] && ov.e[i] !== 1;
+  for (let i = 0; i < m.E; i++) if (drawn(i)) s += `<line class="rc" ${L(m, i)}/>`;
+  for (let i = 0; i < m.E; i++) if (drawn(i)) s += `<line class="rf" ${L(m, i)}/>`;
+  for (let i = 0; i < m.E; i++) if (c.old.e[i] && ov.e[i] === 1) { const [a, b] = m.edges[i];
+    s += `<line class="gh" ${L(m, i)}/><text x="${(PX(m, a) + PX(m, b)) / 2}" y="${(PY(m, a) + PY(m, b)) / 2 + 1}" font-size="17" text-anchor="middle" dominant-baseline="central">👻</text>`; }
+  for (let i = 0; i < m.E; i++) if (c.old.e[i] && ov.e[i] >= 2) s += arrowSVG(m, i, ov.e[i]);
+  if (ov.t >= 0) { s += `<path class="tunp" d="${tunD(m, ov.t)}"/>`; for (const v of m.tun[ov.t]) s += `<circle class="portal" cx="${PX(m, v)}" cy="${PY(m, v)}" r="18"/>`; }
+  if (c.wrong) for (const w of c.wrong) s += w.t >= 0 ? `<path class="wrongmark" d="${tunD(m, w.t)}"/>` : `<line class="wrongmark" ${L(m, w.i)} stroke-width="20" stroke-opacity=".5"/>`;
+  if (c.labels !== false) for (let k = 0; k < m.W; k++) s += `<text class="lbl" x="${MG + k * SP}" y="${MG - 30}">${'ABCDEFGHIJ'[k]}</text>`;
+  if (c.labels !== false) for (let k = 0; k < m.H; k++) s += `<text class="lbl" x="${MG - 31}" y="${MG + k * SP}">${k + 1}</text>`;
+  const p = c.probe;
+  if (p && c.pop) s += `<circle class="ripple go" cx="${PX(m, p.s)}" cy="${PY(m, p.s)}" r="6"/>`;
+  for (let v = 0; v < m.N; v++) { const x = PX(m, v), y = PY(m, v);
+    if (!p) { s += `<circle class="cdot" cx="${x}" cy="${y}" r="5.5"/>`; continue; }
+    const dl = p.delta ? p.delta[v] : 0, src = v === p.s, cls = src ? 'src' : dl > 0 ? 'late' : dl ? 'early' : '';
+    let tag = '';
+    if (!src && dl) { const t = dl === UN ? '∞' : (dl > 0 ? '+' : '−') + Math.abs(dl); tag = `<g class="tag ${dl > 0 ? 'late' : 'early'}" transform="translate(14,-15)"><rect x="-12" y="-8" width="24" height="16"/><text>${t}</text></g>`; }
+    const od = p.others && p.others[v] ? `<circle class="odot ${p.others[v] === 2 ? 'e' : ''}" cx="11" cy="11" r="3.6"/>` : '';
+    s += `<g transform="translate(${x},${y})"><g class="cn ${cls}${c.pop ? ' pop' : ''}" style="--dl:${(p.d[v] * .075).toFixed(3)}s"><circle class="cd" r="13.5"/><text class="ct">${src ? p.letter : p.d[v]}</text>${tag}${od}</g></g>`;
+  }
+  if (c.pend >= 0) s += `<circle class="pend" cx="${PX(m, c.pend)}" cy="${PY(m, c.pend)}" r="20"/>`;
+  if (c.flash >= 0) s += `<circle class="flash" cx="${PX(m, c.flash)}" cy="${PY(m, c.flash)}" r="14"/>`;
+  if (c.hits) {
+    for (let i = 0; i < m.E; i++) if (c.hits === 'arch' || c.old.e[i]) s += `<line class="hit-s" data-s="${i}" ${L(m, i)}/>`;
+    for (let v = 0; v < m.N; v++) s += `<circle class="hit-v" data-v="${v}" cx="${PX(m, v)}" cy="${PY(m, v)}" r="19"/>`;
+  }
+  return s;
+}
+
+/* ---------- render ---------- */
+function render(){
+  const svg = $('#map');
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
+  if (S.mode === 'arch') return renderArch(svg);
+  const g = S.g; if (!g) return;
+  const m = g.m, F = fits(g);
+  svg.setAttribute('viewBox', `0 0 ${2 * MG + (m.W - 1) * SP} ${2 * MG + (m.H - 1) * SP}`);
+  svg.classList.toggle('armed', S.armed);
+  const cfg = {m, old: g.old, seed: g.seed, ov: g.marks, hits: 'play', pend: S.pendTun, flash: S.flash, pop: S.pop >= 0 && S.pop === g.active};
+  if (g.done && S.view === 'truth') {
+    const tr = GR.diffOf(m, g.old, g.today), e = new Int8Array(m.E); for (const [i, st] of tr.ch) e[i] = st;
+    cfg.ov = {e, t: tr.t};
+    const cls = {g: 'ok', y: 'part', b: 'miss'};
+    cfg.halos = g.result.items.map(x => x.kind === 'tun' ? {t: x.t, cls: cls[x.res]} : {i: x.i, t: -1, cls: cls[x.res]});
+    cfg.wrong = []; for (let i = 0; i < m.E; i++) if (g.marks.e[i] && !e[i]) cfg.wrong.push({i, t: -1});
+    if (g.marks.t >= 0 && g.marks.t !== tr.t) cfg.wrong.push({t: g.marks.t});
+  }
+  if (g.active >= 0) {
+    const p = g.probes[g.active], others = new Uint8Array(m.N);
+    const useF = g.done && S.view === 'truth' ? null : F;
+    if (useF) useF.forEach((f, k) => { if (k === g.active) return; for (let v = 0; v < m.N; v++) if (f.delta[v] && !others[v]) others[v] = f.delta[v] > 0 ? 1 : 2; });
+    cfg.probe = {s: p.s, d: p.d, delta: useF ? useF[g.active].delta : null, letter: LETTERS[g.active], others};
+  }
+  svg.innerHTML = mapSVG(cfg);
+  S.pop = -1;
+  renderCoach(g, F); renderToolbar(g); renderSide(g, F); renderAsk(g, F);
+}
+function renderCoach(g, F){
+  let ic = '', tx = '';
+  const sur = F.reduce((s, f) => s + f.n, 0), k = markCounts(g), have = k.gone + k.one + k.tun;
+  if (S.hint) { ic = '💡'; tx = S.hint; }
+  else if (g.done) { ic = '🗺️'; tx = S.view === 'truth' ? '<b>The real city.</b> <span style="color:var(--good)">Green</span> = you found it, <span style="color:var(--part)">amber</span> = right place, wrong details, <span style="color:var(--bad)">red</span> = missed. Dashed red = your wrong marks.' : '<b>Your theory</b>, as you submitted it.'; }
+  else if (S.armed) { ic = '📡'; tx = '<b>Tap any corner</b> to send a courier from there. Press Esc to cancel.'; }
+  else if (S.pendTun >= 0) { ic = '🚇'; tx = `<b>Tunnel from ${nm(g, S.pendTun)}:</b> tap the corner at the other end (at least 3 blocks away).`; }
+  else if (!g.probes.length) { ic = '👋'; tx = '<b>Start by sending a courier.</b> Press <b>📡 Send courier</b>, then tap any corner. Every corner will show how many minutes it took to get there.'; }
+  else if (sur) { ic = '🔎'; tx = `<b>${sur} ${plural(sur, 'corner doesn\'t', 'corners don\'t')} match your theory.</b> <span style="color:var(--late);font-weight:650">Late</span>: a street on the way is gone or one-way. <span style="color:var(--early);font-weight:650">Early</span>: a shortcut (a tunnel, or a street you marked gone that isn't).`; }
+  else if (have < need(g)) { ic = '🤔'; tx = `<b>Your theory explains every courier so far</b>, but the rumour says there ${plural(need(g) - have, 'is', 'are')} ${need(g) - have} more to find. Changes off the couriers' routes cast no shadow. Send another courier.`; }
+  else { ic = '✅'; tx = '<b>Your theory explains every courier.</b> Sure it\'s the only one? Submit it, or send one more courier to rule out look-alikes.'; }
+  $('#coach').innerHTML = `<span class="ci">${ic}</span><div>${tx}</div>`;
+}
+function renderToolbar(g){
+  const left = BUDGET - g.probes.length;
+  if (g.done) { $('#toolbar').innerHTML = `<div class="seg"><button data-view="truth" class="${S.view === 'truth' ? 'on' : ''}">The real city</button><button data-view="mine" class="${S.view === 'mine' ? 'on' : ''}">Your theory</button></div><span class="spacer"></span><button class="btn" data-act="result">📊 Result</button>`; return; }
+  const tb = (t, ic, lab, kb, off) => `<button data-tool="${t}" class="${S.tool === t ? 'on' : ''}" ${off ? 'disabled title="Not in this city" style="opacity:.4"' : ''}>${ic} ${lab} <kbd>${kb}</kbd></button>`;
+  $('#toolbar').innerHTML = `<button class="btn primary ${S.armed ? 'armedbtn' : ''}" data-act="arm" ${left ? '' : 'disabled'}>📡 ${S.armed ? 'Pick a corner…' : 'Send courier'} <span class="small" style="color:inherit;opacity:.85">${left} left</span></button>
+    <div class="seg">${tb('gone', '👻', 'Gone', 1, !g.spec.gone)}${tb('one', '➡️', 'One-way', 2, !g.spec.one)}${tb('tun', '🚇', 'Tunnel', 3, !g.spec.tun)}</div>
+    <span class="spacer"></span><button class="btn sm ghost" data-act="undo" ${S.undo.length ? '' : 'disabled'} title="Undo (Z)">↶ Undo</button>`;
+}
+function caseCard(g){
+  const k = markCounts(g);
+  const kick = g.kind === 'daily' ? `Daily #${g.dayN} · ${dayLabel(g.dayN)}` : g.kind === 'practice' ? `Practice · ${DIFF[g.diff].label}` : 'A friend\'s city';
+  const row = (ic, n, one, many, mk, verb, none) => n ? `<div class="rm"><span class="ri">${ic}</span><span><b>${n} ${plural(n, one, many)}</b> ${verb}</span><span class="cnt ${mk >= n ? 'full' : ''}">${mk}/${n} marked</span></div>` : `<div class="rm none"><span class="ri">${ic}</span><span>${none}</span><span></span></div>`;
+  let extra = '';
+  if (g.kind === 'practice') extra = `<div class="row2" style="margin-top:12px"><div class="seg" style="flex:2">${Object.keys(DIFF).map(d => `<button data-diff="${d}" class="${g.diff === d ? 'on' : ''}" style="flex:1;justify-content:center">${DIFF[d].label}</button>`).join('')}</div><button class="btn sm" data-act="newcity">🎲 New city</button></div>`;
+  return `<div class="card"><div class="kicker">${kick}</div><h2>${g.town.town}</h2><p class="lede">This map was surveyed in ${g.town.year}. Since then:</p>
+    <div class="rumour">${row('👻', g.spec.gone, 'street', 'streets', k.gone, plural(g.spec.gone, 'is gone', 'are gone'), 'No streets are gone')}${row('➡️', g.spec.one, 'street', 'streets', k.one, 'became one-way', 'No one-way streets this time')}${row('🚇', g.spec.tun, 'tunnel', 'tunnels', k.tun, 'was dug', 'No tunnel this time')}</div>${extra}</div>`;
+}
+function renderSide(g, F){
+  let h = caseCard(g);
+  if (g.done) {
+    const r = g.result;
+    h += `<div class="card"><div class="kicker">Result</div><h2>${verdict(r)}</h2>
+      <div class="tiles">${r.items.map(x => `<div class="tile ${x.res}">${KIND[x.kind]}</div>`).join('')}</div>
+      <div class="stat"><span>Found</span><b>${r.found} / ${r.total}</b></div><div class="stat"><span>Couriers</span><b>${r.used} (par ${r.par})</b></div>
+      <div class="funnel">🔎 ${r.funnel.map(fmt).join(' → ')}</div>
+      <textarea class="share" id="sideShare" rows="4" readonly>${shareText(g)}</textarea>
+      <div class="row2" style="margin-top:8px"><button class="btn primary" data-act="copyside">Copy result</button><button class="btn" data-act="result">Details</button></div>
+      ${g.kind === 'daily' ? '<p class="small" style="margin:10px 0 0">A new city appears at midnight. Meanwhile, try Practice or make a city for a friend.</p>' : g.kind === 'practice' ? '<div class="row2" style="margin-top:8px"><button class="btn" data-act="newcity">🎲 Another city</button></div>' : ''}</div>`;
+  } else {
+    const sur = F.reduce((s, f) => s + f.n, 0);
+    h += `<div class="card"><div style="display:flex;align-items:center;gap:10px"><div class="kicker">Couriers</div><span class="spacer"></span><div class="pips" title="${BUDGET - g.probes.length} left">${Array.from({length: BUDGET}, (_, k) => `<span class="pip ${k < g.probes.length ? 'used' : ''}"></span>`).join('')}</div></div>
+      <div class="couriers">${g.probes.length ? g.probes.map((p, k) => `<button class="cr ${k === g.active ? 'on' : ''}" data-probe="${k}"><span class="lt">${LETTERS[k]}</span><span>from <b>${nm(g, p.s)}</b></span><span class="st ${F[k].n ? 'sur' : 'fit'}">${F[k].n ? `✗ ${F[k].n} ${plural(F[k].n, 'surprise', 'surprises')}` : '✓ fits'}</span></button>`).join('') : '<p class="small" style="margin:0">No couriers yet. Each one reports the minutes it took to reach every corner. Par today is <b>' + g.par + '</b>.</p>'}</div>
+      ${g.probes.length ? '<div class="legend"><span class="l"><i></i>later than your theory</span><span class="e"><i></i>earlier</span><span>small dot: surprise on another courier</span></div>' : ''}</div>`;
+    h += `<div class="card"><div class="kicker">Your theory</div>
+      <div class="theory ${!g.probes.length ? '' : sur ? 'sur' : 'fit'}">${!g.probes.length ? 'Nothing to test yet' : sur ? `✗ ${sur} ${plural(sur, 'surprise', 'surprises')} left` : '✓ Explains every courier'}</div>
+      <div class="row2"><button class="btn" data-act="hint">💡 Hint</button><button class="btn primary" data-act="submit">Submit theory</button></div>
+      <p class="small" style="margin:10px 0 0">Par ${g.par} couriers${g.hints ? ` · hints used: ${g.hints}` : ''}. Tap a street to mark it, or tap a corner to see its times.</p></div>`;
+    h += `<details class="card rules"><summary>The rules</summary><ul>
+      <li>Every block takes <b>1 minute</b>. So does a tunnel, however long.</li>
+      <li>Couriers always take the <b>fastest route</b> in today's city.</li>
+      <li>A <b>gone</b> street can't be used. A <b>one-way</b> street only works in its arrow's direction.</li>
+      <li>A <b>tunnel</b> joins two corners at least 3 blocks apart, both ways.</li>
+      <li>Only the old map's streets can change. The rumour's counts are exact.</li></ul></details>`;
+  }
+  $('#side').innerHTML = h;
+}
+function tipHTML(g, v, F){
+  let h = `<h4>Corner ${nm(g, v)}</h4>`;
+  if (!g.probes.length) h += '<div class="small">No couriers yet.</div>';
+  g.probes.forEach((p, k) => { const dl = F[k].delta[v];
+    const note = p.s === v ? '<span class="small">start</span>' : !dl ? '<span class="k">✓</span>' : dl === UN ? '<span class="e">early (your theory can\'t reach it)</span>' : dl > 0 ? `<span class="l">+${dl} late</span>` : `<span class="e">${dl} early</span>`;
+    h += `<div class="row"><span>${LETTERS[k]} · ${p.d[v]} min</span>${g.done && S.view === 'truth' ? '' : note}</div>`; });
+  return h;
+}
+function placeTip(g, v){
+  const tip = $('#tip'), wrap = $('#mapwrap').getBoundingClientRect(), svg = $('#map').getBoundingClientRect();
+  const vbW = 2 * MG + (g.m.W - 1) * SP, sc = svg.width / vbW;
+  let x = PX(g.m, v) * sc + (svg.left - wrap.left) + 22, y = PY(g.m, v) * sc + (svg.top - wrap.top) - 10;
+  tip.style.left = '0px'; tip.style.top = '0px';
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  if (x + tw > wrap.width - 6) x = x - tw - 44; if (y + th > wrap.height - 6) y = wrap.height - th - 6; if (y < 6) y = 6; if (x < 6) x = 6;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function showTip(v){ const g = S.g; if (!g || S.mode === 'arch' || S.ask >= 0) return; const tip = $('#tip'); tip.className = 'tip on'; tip.innerHTML = tipHTML(g, v, fits(g)); placeTip(g, v); }
+function hideTip(){ if (S.ask >= 0) return; $('#tip').className = 'tip'; }
+function renderAsk(g, F){
+  const tip = $('#tip');
+  if (S.ask < 0 || S.mode === 'arch') { tip.className = 'tip'; return; }
+  const v = S.ask, can = !g.done && g.probes.length < BUDGET && !g.probes.some(p => p.s === v);
+  tip.innerHTML = tipHTML(g, v, F) + (can ? `<button class="btn primary sm" style="margin-top:8px;width:100%;justify-content:center" data-send="${v}">📡 Send courier from ${nm(g, v)}</button>` : '');
+  tip.className = 'tip on click'; placeTip(g, v);
+}
+
+/* ---------- make a city (architect) ---------- */
+function archLoad(){
+  const sv = LS.get('arch', null), m = GR.meta(6, 6);
+  if (sv && sv.old && sv.old.length === m.E) { const old = GR.blank(6, 6); sv.old.forEach((x, i) => old.e[i] = x ? 1 : 0); const ch = new Int8Array(m.E); (sv.ch || []).forEach((x, i) => ch[i] = old.e[i] && x >= 0 && x <= 3 ? x : 0);
+    return {m, old, ch, t: sv.t >= 0 && sv.t < m.tun.length ? sv.t : -1, tool: 'gone', pendTun: -1, test: null, link: '', seed: sv.seed || 1}; }
+  return archNew();
+}
+function archNew(){ const m = GR.meta(6, 6), seed = (Math.random() * 2147483647) >>> 0, g = GR.generateA(6, 6, seed, {roads: 48, gone: 0, one: 0, tun: 0});
+  return {m, old: g.old, ch: new Int8Array(m.E), t: -1, tool: 'gone', pendTun: -1, test: null, link: '', seed}; }
+function archSave(){ const a = S.arch; LS.set('arch', {old: [...a.old.e], ch: [...a.ch], t: a.t, seed: a.seed}); }
+function archTouched(){ const a = S.arch; a.test = null; a.link = ''; archSave(); render(); }
+function archStreet(i){
+  const a = S.arch;
+  if (a.tool === 'street') { if (a.old.e[i]) { a.old.e[i] = 0; a.ch[i] = 0; } else a.old.e[i] = 1; return archTouched(); }
+  if (!a.old.e[i]) return toast('That street isn\'t on the old map. Use 🛣️ Streets to add it first.');
+  if (a.tool === 'gone') a.ch[i] = a.ch[i] === 1 ? 0 : 1;
+  else if (a.tool === 'one') a.ch[i] = a.ch[i] === 2 ? 3 : a.ch[i] === 3 ? 0 : 2;
+  else return toast('Tunnels join corners: tap a corner, then another.');
+  archTouched();
+}
+function archCorner(v){
+  const a = S.arch; if (a.tool !== 'tun') return toast('Pick 🚇 Tunnel to dig a tunnel from this corner.');
+  if (a.pendTun < 0) { if (a.t >= 0 && a.m.tun[a.t].includes(v)) { a.t = -1; return archTouched(); } a.pendTun = v; render(); return; }
+  if (a.pendTun === v) { a.pendTun = -1; render(); return; }
+  const t = a.m.tunIdx[a.pendTun * a.m.N + v]; if (t < 0) return toast('A tunnel joins corners at least 3 blocks apart.');
+  a.t = t; a.pendTun = -1; archTouched();
+}
+function archCheck(a){
+  const m = a.m, list = []; for (let i = 0; i < m.E; i++) if (a.ch[i]) list.push([i, a.ch[i]]);
+  const today = GR.applyChanges(m, a.old, list, a.t), gone = list.filter(x => x[1] === 1).length, one = list.length - gone, errors = [];
+  if (!GR.strong(m, a.old)) errors.push('Some corners on the old map can\'t reach each other. Add a street.');
+  if (!list.length && a.t < 0) errors.push('Hide at least one change: a gone street, a one-way or a tunnel.');
+  if (gone + one > 4) errors.push('Keep it to 4 street changes at most (gone + one-way).');
+  if (!errors.length && !GR.strong(m, today)) errors.push('Today some corners can\'t reach each other. Reopen a street or flip a one-way.');
+  return {errors, today, spec: {gone, one, tun: a.t >= 0 ? 1 : 0}, vis: errors.length ? [] : GR.shadows(m, a.old, today), list};
+}
+function renderArch(svg){
+  const a = S.arch, m = a.m, chk = archCheck(a);
+  svg.setAttribute('viewBox', `0 0 ${2 * MG + (m.W - 1) * SP} ${2 * MG + (m.H - 1) * SP}`); svg.classList.remove('armed');
+  svg.innerHTML = mapSVG({m, old: a.old, seed: a.seed, ov: {e: a.ch, t: a.t}, hits: 'arch', slots: a.tool === 'street', pend: a.pendTun});
+  $('#coach').innerHTML = `<span class="ci">🏗️</span><div>${a.tool === 'street' ? '<b>Editing the old map.</b> Tap a street to remove it, or a dotted gap to add one.' : a.pendTun >= 0 ? `<b>Tunnel from ${GR.name(m, a.pendTun)}:</b> tap the other end.` : '<b>Hide changes in the city.</b> Your friend sees only the old map and the rumour, and has to find what you changed.'}</div>`;
+  const tb = (t, ic, lab) => `<button data-atool="${t}" class="${a.tool === t ? 'on' : ''}">${ic} ${lab}</button>`;
+  $('#toolbar').innerHTML = `<div class="seg">${tb('street', '🛣️', 'Streets')}${tb('gone', '👻', 'Gone')}${tb('one', '➡️', 'One-way')}${tb('tun', '🚇', 'Tunnel')}</div><span class="spacer"></span><button class="btn sm" data-act="archclear">Clear changes</button><button class="btn sm" data-act="archnew">🎲 New old map</button>`;
+  let h = `<div class="card"><div class="kicker">Make a city</div><h2>Hide changes for a friend</h2>
+    <ol class="steps" style="font-size:13.5px"><li><span class="n">1</span><div>Shape the old map with 🛣️ (optional).</div></li><li><span class="n">2</span><div>Hide changes: 👻 gone streets, ➡️ a one-way, 🚇 a tunnel.</div></li><li><span class="n">3</span><div>Test it with the inspector, then send the link.</div></li></ol></div>`;
+  h += `<div class="card"><div class="kicker">Your changes</div><p class="lede" style="margin:6px 0">👻 ${chk.spec.gone} gone · ➡️ ${chk.spec.one} one-way · 🚇 ${chk.spec.tun} tunnel</p>`;
+  for (const e of chk.errors) h += `<div class="warn">⚠️ ${e}</div>`;
+  if (!chk.errors.length) {
+    h += '<div class="small" style="margin-bottom:4px">How many corners\' couriers would notice each change:</div>';
+    for (const x of chk.vis) h += `<div class="vis"><span>${x.st === 1 ? '👻' : '➡️'} ${GR.streetName(m, x.i)}</span><span class="bar"><i class="${x.vis < .2 ? 'lo' : ''}" style="width:${Math.round(x.vis * 100)}%"></i></span><span>${Math.round(x.vis * 100)}%</span></div>`;
+    if (chk.vis.some(x => x.vis < .2)) h += '<div class="warn">⚠️ Changes few couriers notice turn into guessing. Try busier streets.</div>';
+    if (chk.spec.tun) h += '<div class="okline">🚇 Tunnels always show: everyone near them arrives early.</div>';
+  }
+  h += '</div>';
+  h += `<div class="card"><div class="kicker">Test and share</div>
+    <div class="row2" style="margin-top:10px"><button class="btn" data-act="archtest" ${chk.errors.length ? 'disabled' : ''}>🕵️ Test with the inspector</button></div>
+    ${a.test ? `<p class="${a.test.n > BUDGET ? 'warn' : 'okline'}" style="margin:10px 0 0">${a.test.n > 8 ? 'The inspector couldn\'t pin it down in 8 couriers. Too sneaky: detectives will be guessing.' : `The inspector needs <b>${a.test.n}</b> ${plural(a.test.n, 'courier', 'couriers')}: ${a.test.path.map(v => GR.name(m, v)).join(' → ')}.${a.test.n > BUDGET ? ' That\'s more than the 6 a player gets.' : ''}`}</p>` : ''}
+    <div class="row2" style="margin-top:10px"><button class="btn primary" data-act="archlink" ${chk.errors.length ? 'disabled' : ''}>🔗 Make challenge link</button></div>
+    ${a.link ? `<div class="linkbox"><input id="archLink" readonly value="${a.link}"><button class="btn sm" data-act="archcopy">Copy</button></div><p class="small">Anyone with the link plays your city. It works offline too: it's all in the link.</p>` : ''}</div>`;
+  $('#side').innerHTML = h; $('#tip').className = 'tip';
+}
+
+/* ---------- modes ---------- */
+function setMode(mode){
+  S.mode = mode; S.armed = false; S.pendTun = -1; S.undo = []; S.hint = ''; S.flash = -1; S.ask = -1; S.view = 'truth';
+  if (mode === 'daily') S.g = dailyGame();
+  else if (mode === 'practice') S.g = practiceGame();
+  else if (mode === 'friend') S.g = S.friend;
+  else if (mode === 'arch') { if (!S.arch) S.arch = archLoad(); S.g = null; }
+  render();
+}
+
+/* ---------- events ---------- */
+const svg = $('#map');
+svg.addEventListener('click', e => { const v = e.target.closest('[data-v]'), s = e.target.closest('[data-s]');
+  if (v) onCorner(+v.dataset.v); else if (s) onStreet(+s.dataset.s); else if (S.ask >= 0) { S.ask = -1; render(); } });
+svg.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const v = e.target.closest('[data-v]'); if (v) showTip(+v.dataset.v); else hideTip(); });
+svg.addEventListener('pointerleave', hideTip);
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.mode) { if (b.dataset.mode !== S.mode) setMode(b.dataset.mode); return; }
+  if (b.dataset.tool) return setTool(b.dataset.tool);
+  if (b.dataset.atool) { S.arch.tool = b.dataset.atool; S.arch.pendTun = -1; return render(); }
+  if (b.dataset.view) { S.view = b.dataset.view; return render(); }
+  if (b.dataset.probe) { S.g.active = +b.dataset.probe; S.flash = -1; save(); return render(); }
+  if (b.dataset.send) return sendCourier(+b.dataset.send);
+  if (b.dataset.diff) { S.g = practiceGame({diff: b.dataset.diff}); S.undo = []; S.hint = ''; S.armed = false; return render(); }
+  const act = b.dataset.act; if (!act) return;
+  if (act === 'arm') arm();
+  else if (act === 'undo') undo();
+  else if (act === 'hint') hint();
+  else if (act === 'submit') { if (b.id === 'confirmSubmit') finish(); else askSubmit(); }
+  else if (act === 'close') closeDlg();
+  else if (act === 'result') showResult();
+  else if (act === 'copy') copyText(shareText(S.g), $('#shareTxt'));
+  else if (act === 'copyside') copyText(shareText(S.g), $('#sideShare'));
+  else if (act === 'newcity') { S.g = practiceGame({diff: S.g.diff}); S.undo = []; S.hint = ''; S.armed = false; render(); }
+  else if (act === 'archnew') { S.arch = archNew(); archTouched(); }
+  else if (act === 'archclear') { S.arch.ch.fill(0); S.arch.t = -1; archTouched(); }
+  else if (act === 'archtest') { const a = S.arch, chk = archCheck(a); if (chk.errors.length) return; const rv = GR.rival(a.m, a.old, chk.today, chk.spec, GR.centre(a.m), 8); a.test = rv; render(); }
+  else if (act === 'archlink') { const a = S.arch, chk = archCheck(a); if (chk.errors.length) return; a.link = location.href.split('#')[0] + '#city=' + GR.encode(6, 6, a.old, a.ch, a.t); render(); }
+  else if (act === 'archcopy') copyText(S.arch.link, $('#archLink'));
+});
+$('#dlg').addEventListener('click', e => { if (e.target === $('#dlg')) closeDlg(); });
+$('#helpBtn').addEventListener('click', () => openDlg(helpHTML()));
+$('#themeBtn').addEventListener('click', () => {
+  const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const nx = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = nx; LS.set('theme', nx); });
+document.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea') || $('#dlg').open) return;
+  if (S.mode === 'arch') return;
+  const k = e.key.toLowerCase();
+  if (k === '1') setTool('gone'); else if (k === '2') setTool('one'); else if (k === '3') setTool('tun');
+  else if (k === 'c') arm(); else if (k === 'z') undo(); else if (k === 'h') hint();
+  else if (k === 'escape') { S.armed = false; S.pendTun = -1; S.ask = -1; render(); }
+});
+
+/* ---------- boot ---------- */
+const th = LS.get('theme', null); if (th) document.documentElement.dataset.theme = th;
+const hm = location.hash.match(/^#city=([A-Za-z0-9_-]+)/);
+if (hm) { const fg = friendGame(hm[1]);
+  if (fg) { S.friend = fg; const tab = document.createElement('button'); tab.className = 'tab'; tab.dataset.mode = 'friend'; tab.textContent = '🎁 Friend\'s city'; $('#tabs').prepend(tab); setMode('friend'); }
+  else { setMode('daily'); toast('That city link is broken, so here\'s today\'s city instead.'); } }
+else setMode('daily');
+if (!LS.get('seen', false)) { LS.set('seen', true); openDlg(helpHTML()); }
+window.__GR = {S, render, setMode, sendCourier, onStreet, onCorner, setTool, arm, hint, finish, grade, fits, shareText, markCounts, theory, dayNo, buildDaily, archCheck, LS, undo, askSubmit, practiceGame, friendGame, BUDGET};
+})();
+
+</script>
+</body>
+</html>

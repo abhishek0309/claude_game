@@ -1,0 +1,2657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jungle Tumble</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #081b15;
+    --edge: #a3c69330;
+    --text: #fbefd4;
+    --dim: #b7c9b4;
+    --leaf: #bce0a3;
+    --gold: #ffc76f;
+    --display: "Bricolage Grotesque", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    isolation: isolate;
+    color: var(--text);
+    font: 500 15px/1.4 "Barlow", "Segoe UI", sans-serif;
+    background: radial-gradient(ellipse at 38% 5%, #2a4731, transparent 65%), var(--bg);
+  }
+  .forest {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(180deg, #081b1550, #081b1528 46%, #0618118c),
+                url("rainforest.webp") center 55% / cover no-repeat;
+  }
+  #app {
+    --board-width: clamp(276px, calc((100dvh - 164px) * .555556), 420px);
+    max-width: 1084px;
+    margin: 0 auto;
+    padding: 22px 26px 24px;
+  }
+  .masthead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 0 0 17px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--edge);
+  }
+  .brand { display: flex; align-items: center; gap: 13px; }
+  .brand-mark {
+    position: relative;
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    border: 1px solid #b4d59d50;
+    border-radius: 14px;
+    background: linear-gradient(145deg, #344f34, #142e24);
+    box-shadow: inset 0 1px 0 #c6e1a935, 0 4px 10px #05150c66;
+  }
+  .brand-mark::before, .brand-mark::after {
+    position: absolute;
+    content: "";
+    width: 16px;
+    height: 22px;
+    top: 9px;
+    left: 18px;
+    border-radius: 100% 0 100% 0;
+    transform: rotate(13deg);
+    background: linear-gradient(120deg, #dce9aa, #81b377);
+  }
+  .brand-mark::after {
+    width: 11px;
+    height: 15px;
+    top: 21px;
+    left: 12px;
+    transform: rotate(-86deg);
+    background: #79a66a;
+  }
+  h1, h2, p { margin: 0; }
+  h1 {
+    font: 800 clamp(30px, 4.3vw, 47px)/.97 var(--display);
+    letter-spacing: -.05em;
+    text-shadow: 0 3px 18px #05130d;
+  }
+  h1 span { color: var(--gold); }
+  #subtitle { margin-top: 6px; color: #dbdfc7; font-size: 14px; }
+  .actions { display: flex; align-items: center; gap: 7px; }
+  .actions button {
+    white-space: nowrap;
+    font: 600 13px/1 "Barlow", "Segoe UI", sans-serif;
+    color: var(--text);
+    background: #112a22e8;
+    border: 1px solid var(--edge);
+    border-radius: 9px;
+    min-height: 36px;
+    padding: 0 10px;
+    cursor: pointer;
+  }
+  .actions button:hover, .actions button[aria-pressed="true"], .actions button.is-active {
+    border-color: #bce0a380;
+    background: #2c4a35;
+  }
+  .actions button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .actions button:disabled { opacity: .5; cursor: default; }
+  .action-icon { color: var(--leaf); margin-right: 5px; }
+  .game-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 228px) var(--board-width) minmax(0, 278px);
+    justify-content: center;
+    align-items: start;
+    gap: 20px;
+  }
+  #stage {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    position: relative;
+    border-radius: 18px;
+    box-shadow: 0 22px 60px #020b08c0, 0 0 0 1px #d7d39950, inset 0 0 0 1px #d7d39940;
+    background-color: #0b1e18;
+  }
+  canvas#board {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 360 / 648;
+    border-radius: inherit;
+  }
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 12px;
+  }
+  #panel { grid-area: 1 / 1; }
+  #guide { grid-area: 1 / 3; }
+  .card {
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    padding: 13px;
+    background: linear-gradient(148deg, #213a2bf8, #11261ff9 65%);
+    box-shadow: 0 8px 25px #06130f64, inset 0 1px 0 #d3e9ac10;
+  }
+  .card h2 {
+    font: 800 17px/1.1 var(--display);
+    letter-spacing: -.02em;
+  }
+  .score-card { padding: 15px 13px 13px; }
+  .label {
+    text-transform: uppercase;
+    letter-spacing: .11em;
+    color: var(--dim);
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .value {
+    font: 800 20px/1 var(--display);
+    font-variant-numeric: tabular-nums;
+  }
+  #score {
+    margin: 5px 0 14px;
+    font-size: clamp(32px, 4.5vw, 47px);
+    letter-spacing: -.055em;
+    overflow-wrap: anywhere;
+    color: var(--gold);
+  }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; }
+  .stat {
+    min-width: 0;
+    min-height: 51px;
+    padding: 7px 0 5px;
+    border-top: 1px solid var(--edge);
+  }
+  .stat .value { margin-top: 5px; font-size: clamp(14px, 2vw, 19px); }
+  #speed { color: #b2ded4; }
+  #combo { color: var(--gold); }
+  #combo.idle { color: var(--dim); }
+  .previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .preview-slot {
+    overflow: hidden;
+    min-width: 0;
+    padding: 7px 6px 8px;
+    background: radial-gradient(ellipse at 50% 45%, #36523c99, #091c16b5 75%);
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    text-align: center;
+  }
+  .preview-slot canvas { display: block; width: 100%; height: 64px; }
+  .preview-name { display: block; color: var(--text); font-size: 12px; line-height: 1; }
+  .preview-name:empty::after { content: "—"; color: var(--dim); }
+  .preview-name:empty { min-height: 12px; }
+  .guide-title { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .guide-title .label { letter-spacing: .055em; white-space: nowrap; }
+  #chain-list { margin-top: 10px; display: grid; gap: 4px; }
+  .fc-row {
+    display: grid;
+    grid-template-columns: minmax(78px, .9fr) 12px minmax(0, 1.1fr) 13px;
+    gap: 4px;
+    align-items: center;
+    min-height: 38px;
+    padding: 3px 5px;
+    background: #0b201987;
+    border: 1px solid #a3c69315;
+    border-radius: 7px;
+  }
+  .species-icon { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 12px; }
+  .species-icon img { width: 23px; height: 25px; object-fit: contain; flex: none; }
+  .fc-prey { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+  .fc-row .arrow { color: var(--leaf); font-size: 15px; text-align: center; }
+  .fc-row .pips { color: var(--gold); font-size: 7px; letter-spacing: 1px; text-align: right; }
+  .fc-note { color: var(--dim); font-size: 13px; line-height: 1.38; }
+  .field-note { display: grid; gap: 8px; margin-top: 11px; }
+  .field-note strong { color: var(--leaf); font-weight: 700; }
+  .field-note p + p { border-top: 1px solid var(--edge); padding-top: 8px; }
+  #keys { display: grid; gap: 5px; margin-top: 10px; }
+  #keys .row { display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 13px; }
+  .bindings { display: inline-flex; gap: 4px; }
+  kbd {
+    display: inline-block;
+    min-width: 19px;
+    padding: 1px 4px;
+    border: 1px solid #acc39a3a;
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: #0d241c;
+    color: #dae6cc;
+    text-align: center;
+    font: 600 11px/1.35 "Barlow", system-ui, sans-serif;
+  }
+  @media (max-width: 1000px) {
+    #app { --board-width: min(clamp(274px, 36vw, 376px), max(274px, calc((100dvh - 153px) * .555556))); }
+    .game-layout { gap: 14px; }
+    .species-icon { gap: 3px; font-size: 11px; }
+    .fc-prey img { width: 19px; }
+  }
+  @media (max-width: 840px) {
+    .game-layout { grid-template-columns: minmax(0, 270px) minmax(0, 360px); }
+    #stage { grid-area: 1 / 2 / 3; }
+    #guide { grid-area: 2 / 1; }
+  }
+  @media (max-width: 580px) {
+    #app { padding: 14px 12px 20px; }
+    .masthead { align-items: flex-start; flex-direction: column; gap: 11px; margin-bottom: 13px; padding-bottom: 12px; }
+    .brand-mark { flex-basis: 41px; width: 41px; height: 41px; }
+    #subtitle { font-size: 13px; }
+    .game-layout { grid-template-columns: minmax(0, 380px); gap: 12px; }
+    #stage, #panel, #guide { grid-area: auto; }
+    #panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    #panel section { grid-column: 1 / -1; }
+    .card { padding: 10px; }
+    #score { margin-bottom: 9px; }
+  }
+</style>
+</head>
+<body>
+<div class="forest" aria-hidden="true"></div>
+<div id="app">
+  <header class="masthead">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <h1>Jungle <span>Tumble</span></h1>
+        <p id="subtitle">Feed the food chain before the jungle fills up.</p>
+      </div>
+    </div>
+    <div class="actions" aria-label="Game actions">
+      <button type="button" id="pause-button" data-action="KeyP" aria-keyshortcuts="P"><span class="action-icon" aria-hidden="true">Ⅱ</span><span id="pause-label">Pause</span></button>
+      <button type="button" id="sound-button" data-action="KeyM" aria-keyshortcuts="M" aria-label="Mute" aria-pressed="false"><span class="action-icon" aria-hidden="true">♪</span><span id="sound-label">Sound on</span></button>
+      <button type="button" data-action="KeyR" aria-keyshortcuts="R"><span class="action-icon" aria-hidden="true">↻</span>Restart</button>
+    </div>
+  </header>
+  <main class="game-layout">
+    <div id="stage">
+      <canvas id="board" width="360" height="648" aria-label="Jungle Tumble playfield" aria-describedby="subtitle"></canvas>
+    </div>
+    <aside id="panel" class="sidebar" aria-label="Game status">
+      <div class="card score-card">
+        <div class="label">Score</div>
+        <div class="value" id="score">0</div>
+        <div class="stats">
+          <div class="stat"><div class="label">Level</div><div class="value" id="level">1</div></div>
+          <div class="stat"><div class="label">Speed</div><div class="value" id="speed">1.0×</div></div>
+          <div class="stat"><div class="label">Combo</div><div class="value idle" id="combo">×1</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="previews">
+          <div class="preview-slot"><div class="label">Next</div><canvas id="next" aria-hidden="true"></canvas><span class="preview-name" id="next-name"></span></div>
+          <div class="preview-slot"><div class="label">Hold</div><canvas id="hold" aria-hidden="true"></canvas><span class="preview-name" id="hold-name"></span></div>
+        </div>
+      </div>
+      <section class="card" aria-labelledby="controls-title">
+        <h2 id="controls-title">Controls</h2>
+        <div id="keys">
+          <div class="row"><span>Move</span><span class="bindings"><kbd>←</kbd><kbd>→</kbd></span></div>
+          <div class="row"><span>Rotate</span><span class="bindings"><kbd>↑</kbd><kbd>Z</kbd></span></div>
+          <div class="row"><span>Soft drop</span><kbd>↓</kbd></div>
+          <div class="row"><span>Hard drop</span><kbd>Space</kbd></div>
+          <div class="row"><span>Hold</span><kbd>C</kbd></div>
+          <div class="row"><span>Pause / restart</span><span class="bindings"><kbd>P</kbd><kbd>R</kbd></span></div>
+          <div class="row"><span>Mute / debug</span><span class="bindings"><kbd>M</kbd><kbd>`</kbd></span></div>
+        </div>
+      </section>
+    </aside>
+    <aside id="guide" class="sidebar" aria-label="How to play">
+      <section class="card" aria-labelledby="food-title">
+        <div class="guide-title"><h2 id="food-title">Food chain</h2><span class="label">● Meals</span></div>
+        <div id="chain-list"></div>
+        <div class="field-note">
+          <p class="fc-note">Place each animal beside its food. When it has eaten enough meals, it heads home.</p>
+          <p class="fc-note"><strong>Skittish prey.</strong> Frogs, monkeys and chital hop away if dropped beside a hunter. Drop the hunter onto them or pin them down.</p>
+          <p class="fc-note"><strong>Stampede.</strong> Fill a row to clear every animal touching it.</p>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================================
+   1. TUNING  —  every physics magic number lives here
+   ========================================================================== */
+
+const CELL = 32;
+const COLS = 10;
+const ROWS = 19;
+const PAD  = 20;                       // canvas padding, gives screen-shake room
+
+const BOARD_W = COLS * CELL;
+const BOARD_H = ROWS * CELL;
+const LEFT    = PAD;
+const TOP     = PAD;
+const RIGHT   = LEFT + BOARD_W;
+const BOTTOM  = TOP + BOARD_H;
+
+const TUNE = {
+  GRAVITY:        2200,   // px/s^2
+  FIXED_DT:       1/120,  // physics substep — fixed step keeps bouncing stable
+  MAX_SUBSTEPS:   8,      // spiral-of-death guard
+  MAX_SPEED:      2500,   // px/s, prevents tunnelling through the floor
+
+  BOUNCE_DECAY:   0.55,   // restitution shrinks per impact so animals settle
+  MIN_BOUNCE_V:   90,     // below this impact speed, don't bounce at all
+  AIR_DAMP:       0.9995,
+  ANG_DAMP:       0.985,
+  MAX_ANG_VEL:    8,
+
+  REST_SPEED:     28,     // px/s — "slow enough to count as resting"
+  REST_ANG:       0.5,    // rad/s
+  REST_FRAMES:    12,     // consecutive resting substeps before snapping
+  PLAYER_REST_FRAMES: 28, // the player gets a short "lock delay" to slide/rotate
+  MAX_AIRTIME:    2.2,    // s after first landing → force damping (anti-chaos)
+  FORCE_DAMP:     0.90,
+  FORCE_SETTLE:   3.0,    // s after first landing → settle no matter what
+
+  SPIN_FACTOR:    0.0006, // off-centre impacts → tumble. The soul of the game.
+  PLAYER_SPIN:    0.35,   // player piece resists imparted spin (keeps control)
+
+  MOVE_ACCEL:     3200,   // px/s^2 lateral thrust
+  MAX_LATERAL:    340,    // px/s — steering keeps pace with the faster fall
+  LATERAL_DAMP:   0.86,   // per-substep damping when no input — keeps nudges crisp
+  ROT_STIFF:      160,    // how hard the piece eases toward its target angle
+  ROT_DAMP:       0.82,
+
+  // Pace ramps smoothly: a little faster with every animal dropped, plus a
+  // bump on each level-up. 240 px/s = 7.5 rows/s; the cap = 22.5 rows/s.
+  FALL_SPEED:     240,    // px/s player descent for the very first animal
+  FALL_PER_PIECE: 3.2,    // px/s added per animal dropped
+  FALL_PER_LEVEL: 16,     // px/s added per level
+  FALL_MAX:       720,
+  SOFT_DROP_MULT: 6,
+  HARD_DROP_V:    1750,
+
+  STOMP_V:        520,    // a heavy animal landing this hard bounces small ones up
+  STOMP_RADIUS:   2.4,    // cells
+  STOMP_MAX:      3,
+
+  CLEARS_PER_LEVEL: 12,   // animals removed (eaten / home / stampede) per level
+  MAX_CHAIN:      40,     // resolve passes per drop; past this, collapse is skipped
+
+  GULP_TIME:      0.30,   // s — prey shrinks into the predator's mouth
+  HOME_TIME:      0.8,    // s — a full animal floats off home (doesn't block play)
+
+  // Fear: agile prey dropped right next to a hunter leaps away — once.
+  FLEE_VX:        190,    // px/s sideways
+  FLEE_VY:        640,    // px/s upward
+};
+
+/* ---- species: shape, physics, diet -------------------------------------- *
+ * cells:  footprint in grid cells at rotation 0 (x right, y down)
+ * mouth:  where prey gets swallowed, in art units (100 per cell)
+ * eats:   prey species; full: meals before the animal heads home
+ * -------------------------------------------------------------------------- */
+
+const SPECIES = {
+  grass:    { name:"Grass",    cells:[[0,0]],                   mass:0.6, rest:0.10, fric:0.60, weight:14 },
+  frog:     { name:"Frog",     cells:[[0,0]],                   mass:0.5, rest:0.70, fric:0.30, weight:12, agile:true },
+  monkey:   { name:"Monkey",   cells:[[0,0],[0,1]],             mass:0.8, rest:0.80, fric:0.25, weight:10, agile:true },
+  deer:     { name:"Chital",   cells:[[1,0],[0,1],[1,1]],       mass:1.0, rest:0.35, fric:0.30, weight:14, agile:true,
+              mouth:[176,72], eats:["grass"], full:2 },
+  peacock:  { name:"Peacock",  cells:[[0,0],[1,0],[2,0],[1,1]], mass:0.9, rest:0.30, fric:0.40, weight:8,
+              mouth:[150,74], eats:["frog"], full:2 },
+  mongoose: { name:"Mongoose", cells:[[0,0],[1,0]],             mass:0.8, rest:0.35, fric:0.30, weight:8,
+              mouth:[186,64], eats:["cobra"], full:1 },
+  cobra:    { name:"Cobra",    cells:[[0,0],[1,0],[2,0],[3,0]], mass:1.0, rest:0.15, fric:0.50, weight:10,
+              mouth:[350,60], eats:["frog"], full:2 },
+  tiger:    { name:"Tiger",    cells:[[0,0],[1,0],[0,1],[1,1]], mass:1.5, rest:0.25, fric:0.40, weight:12,
+              mouth:[100,88], eats:["deer","monkey"], full:2 },
+  elephant: { name:"Elephant", cells:[[0,0],[1,0],[0,1],[1,1]], mass:3.0, rest:0.05, fric:0.55, weight:7,
+              mouth:[100,118], eats:["grass"], full:2, heavy:true },
+};
+const SPECIES_KEYS = Object.keys(SPECIES);
+
+/* ============================================================================
+   2. STATE
+   ========================================================================== */
+
+/** Settled stack. grid[row][col] = animal id | 0. Authoritative with `animals`. */
+let grid = [];
+/** id → { id, sp, k, cc, rr, cells:[[r,c]], fed, bump }. cc/rr = sprite centre in grid units. */
+const animals = new Map();
+let nextId = 1;
+/** Bodies in flight: the player's animal, stomped critters, collapsed groups. */
+let bodies = [];
+let particles = [];
+/** Timed effects: gulps, animals heading home, stampedes, score popups. */
+let fx = [];
+
+let player = null;
+let nextSp = null;
+let holdSp = null, holdUsed = false;
+
+let score = 0, cleared = 0, level = 1, chain = 0, chainDepth = 0;
+let pieces = 0;             // animals dropped this game — drives the speed ramp
+let phase = "playing";      // playing | settling | over
+let paused = false, debug = false, muted = false;
+let boardDirty = false;     // grid changed → needs eat/collapse check
+let shake = 0;
+let flashText = null, flashTime = 0;
+let fps = 0, fpsAcc = 0, fpsCount = 0, clock = 0;
+
+const keys = Object.create(null);
+
+/* ============================================================================
+   3. SMALL HELPERS
+   ========================================================================== */
+
+const clamp = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+const rand  = (a, b) => a + Math.random() * (b - a);
+const DIRS  = [[1,0],[-1,0],[0,1],[0,-1]];
+
+function makeGrid() {
+  grid = [];
+  for (let r = 0; r < ROWS; r++) grid.push(new Array(COLS).fill(0));
+}
+const inBounds = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS;
+const occupied = (r, c) => inBounds(r, c) && grid[r][c] !== 0;
+
+/** World-space centre of grid cell (r,c). Linear, so fractional cells work too. */
+const cellX = c => LEFT + c * CELL + CELL / 2;
+const cellY = r => TOP  + r * CELL + CELL / 2;
+
+/** Rotate an offset by k quarter-turns (screen coords: +angle = clockwise). */
+function rotQ(ox, oy, k) {
+  switch (k & 3) {
+    case 0: return [ ox,  oy];
+    case 1: return [-oy,  ox];
+    case 2: return [-ox, -oy];
+    default:return [ oy, -ox];
+  }
+}
+
+/* derived species data */
+for (const key of SPECIES_KEYS) {
+  const s = SPECIES[key];
+  s.key = key;
+  s.w = 1 + Math.max(...s.cells.map(c => c[0]));
+  s.h = 1 + Math.max(...s.cells.map(c => c[1]));
+  // cell offsets relative to the sprite's centre
+  s.rel = s.cells.map(([x, y]) => [x - (s.w - 1) / 2, y - (s.h - 1) / 2]);
+  const m = s.mouth || [s.w * 50, s.h * 50];
+  s.mouthRel = [m[0] / 100 - s.w / 2, m[1] / 100 - s.h / 2];
+}
+/** Trophic level: predators of predators eat first within a pass. */
+function tierOf(key) {
+  const s = SPECIES[key];
+  if (s.tier !== undefined) return s.tier;
+  s.tier = 0;
+  if (s.eats) s.tier = 1 + Math.max(...s.eats.map(tierOf));
+  return s.tier;
+}
+SPECIES_KEYS.forEach(tierOf);
+
+/* ============================================================================
+   4. ARTWORK — every animal is hand-built SVG, rasterised once at boot
+   ========================================================================== */
+
+const INK  = "#2a1a10";
+const PADU = 18;              // art may overhang its cells by this much (100 = 1 cell)
+const PADC = PADU / 100;
+
+/** While true, eye() draws closed, happy lids — used to bake the blink frame. */
+let BLINK = false;
+const eye   = (x, y, r = 7) => BLINK
+  ? `<path d="M${x - r} ${y - r * 0.1} Q${x} ${y + r * 0.75} ${x + r} ${y - r * 0.1}" fill="none" stroke="${INK}" stroke-width="${r * 0.55}" stroke-linecap="round"/>`
+  : `<circle cx="${x}" cy="${y}" r="${r}" fill="${INK}"/>` +
+    `<circle cx="${x + r * 0.35}" cy="${y - r * 0.4}" r="${r * 0.38}" fill="#fff"/>` +
+    `<circle cx="${x - r * 0.35}" cy="${y + r * 0.42}" r="${r * 0.16}" fill="#fff" opacity=".7"/>`;
+const blush = (x, y, rx = 8) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${rx * 0.6}" fill="#ff7d96" opacity=".5"/>`;
+const line  = (d, color, w, extra = "") =>
+  `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
+const ink   = (d, w = 4) => line(d, INK, w);
+const shine = (x, y, rx, ry, rot = 0) =>
+  `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${x} ${y})" fill="#fff" opacity=".28"/>`;
+function flower(x, y, petal, s = 1) {
+  let out = "";
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI * 2 - Math.PI / 2;
+    out += `<circle cx="${x + Math.cos(a) * 7 * s}" cy="${y + Math.sin(a) * 7 * s}" r="${6 * s}" fill="${petal}" stroke="${INK}" stroke-width="2.5"/>`;
+  }
+  return out + `<circle cx="${x}" cy="${y}" r="${4.5 * s}" fill="#ffd23f" stroke="${INK}" stroke-width="2.5"/>`;
+}
+
+/**
+ * Compose one animal. `shapes` are the filled body parts: they are drawn twice,
+ * first as a fat ink silhouette and then in colour, so the whole animal gets a
+ * single clean outline around the union of its parts. `back`/`front` are thick
+ * stroked limbs (tails, trunks) that get the same outline treatment.
+ */
+function animalSVG(w, h, a, pxW, pxH) {
+  const OUTW = 12;
+  const back = a.back || [], front = a.front || [];
+  const out  = L => line(L.d, INK, L.w + OUTW);
+  const fill = L => line(L.d, L.color, L.w);
+  const vb = `${-PADU} ${-PADU} ${w * 100 + PADU * 2} ${h * 100 + PADU * 2}`;
+  const size = pxW ? ` width="${pxW}" height="${pxH}"` : "";
+  const full = `x="${-PADU}" y="${-PADU}" width="${w * 100 + PADU * 2}" height="${h * 100 + PADU * 2}"`;
+  // Clip the warm canopy light and cool shadows to the animal's silhouette.
+  const lighting =
+    `<linearGradient id="shade" x1="0" y1="0" x2=".36" y2="1">` +
+      `<stop offset="0" stop-color="#fff0bd" stop-opacity=".40"/>` +
+      `<stop offset=".42" stop-color="#fff0bd" stop-opacity="0"/>` +
+      `<stop offset=".64" stop-color="#172942" stop-opacity="0"/>` +
+      `<stop offset="1" stop-color="#172942" stop-opacity=".36"/>` +
+    `</linearGradient>` +
+    `<clipPath id="sil">${a.shapes}${a.over || ""}</clipPath>`;
+  // `over` = a second outlined layer that sits on top of the first one's
+  // details (the peacock's body in front of its decorated tail fan).
+  const over = a.over ? `<g class="ol">${a.over}</g>${a.over}${a.overDetails || ""}` : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${size}>` +
+    `<style>.ol *{fill:${INK};stroke:${INK};stroke-width:${OUTW}px;stroke-linejoin:round}</style>` +
+    `<defs>${a.defs || ""}${lighting}</defs>` +
+    back.map(out).join("") +
+    `<g class="ol">${a.shapes}</g>` +
+    back.map(fill).join("") +
+    a.shapes + (a.details || "") + over +
+    `<rect ${full} fill="url(#shade)" clip-path="url(#sil)"/>` +
+    front.map(out).join("") + front.map(fill).join("") +
+    (a.top || "") +
+    `</svg>`;
+}
+
+const ART = {
+  grass: () => ({
+    shapes:
+      `<path fill="#278b59" d="M9 95 C5 80 15 69 27 64 C12 57 7 40 8 28 C27 34 40 42 46 56 C40 32 46 12 60 5 C69 28 70 43 63 59 C74 47 84 46 96 45 C99 67 85 75 77 79 C89 78 96 85 94 95 Q52 102 9 95 Z"/>`,
+    details:
+      `<path fill="#7ac35c" d="M12 33 Q40 43 47 79 Q23 59 12 33 M58 12 Q67 40 51 79 Q48 47 58 12 M92 49 Q89 69 61 80 Q71 58 92 49"/>` +
+      line("M19 43 Q40 60 49 89 M57 26 Q58 58 49 89 M81 60 Q71 75 57 84", "#b8e389", 2.6) +
+      flower(71, 72, "#ffc273", 0.83) +
+      flower(26, 78, "#ffdba1", 0.57),
+  }),
+
+  frog: () => ({
+    shapes:
+      `<ellipse cx="22" cy="88" rx="17" ry="9" fill="#4fa03e"/>` +
+      `<ellipse cx="78" cy="88" rx="17" ry="9" fill="#4fa03e"/>` +
+      `<circle cx="29" cy="30" r="19" fill="#a9dc59"/>` +
+      `<circle cx="71" cy="30" r="19" fill="#a9dc59"/>` +
+      `<ellipse cx="50" cy="60" rx="45" ry="32" fill="#a9dc59"/>`,
+    details:
+      `<ellipse cx="50" cy="72" rx="28" ry="16" fill="#cdef9c"/>` +
+      `<circle cx="29" cy="29" r="11" fill="${BLINK ? "#6cc24d" : "#fff"}" stroke="${INK}" stroke-width="3"/>` +
+      `<circle cx="71" cy="29" r="11" fill="${BLINK ? "#6cc24d" : "#fff"}" stroke="${INK}" stroke-width="3"/>` +
+      eye(31, 31, 6) + eye(69, 31, 6) +
+      ink("M34 56 Q50 68 66 56") +
+      line("M14 66 Q18 70 21 69 M79 69 Q84 71 87 66", "#5ea54a", 4) +
+      `<circle cx="46" cy="49" r="2.1" fill="#548739"/><circle cx="54" cy="49" r="2.1" fill="#548739"/>` +
+      blush(20, 56) + blush(80, 56) +
+      shine(22, 18, 6, 3, -30),
+  }),
+
+  monkey: () => ({
+    back: [{ d: "M78 176 C114 170 114 128 94 122 C82 118 82 104 94 100", w: 10, color: "#8a5530" }],
+    shapes:
+      `<circle cx="13" cy="56" r="15" fill="#a3683a"/>` +
+      `<circle cx="87" cy="56" r="15" fill="#a3683a"/>` +
+      `<ellipse cx="50" cy="150" rx="36" ry="42" fill="#a3683a"/>` +
+      `<ellipse cx="29" cy="190" rx="15" ry="9" fill="#8a5530"/>` +
+      `<ellipse cx="71" cy="190" rx="15" ry="9" fill="#8a5530"/>` +
+      `<path d="M36 22 Q42 2 52 14 Q60 0 66 20 Z" fill="#a3683a"/>` +
+      `<circle cx="50" cy="56" r="40" fill="#a3683a"/>`,
+    details:
+      `<circle cx="13" cy="56" r="8" fill="#f2c4a0"/>` +
+      `<circle cx="87" cy="56" r="8" fill="#f2c4a0"/>` +
+      `<path d="M50 42 C40 26 18 32 20 52 C18 72 32 88 50 88 C68 88 82 72 80 52 C82 32 60 26 50 42 Z" fill="#f2c4a0"/>` +
+      `<ellipse cx="50" cy="158" rx="22" ry="26" fill="#e3b48a"/>` +
+      ink("M22 132 Q30 154 46 146 M78 132 Q70 154 54 146", 4.5) +
+      line("M29 111 Q34 118 42 120 M24 121 Q29 127 35 127 M73 114 Q67 120 59 122", "#d09863", 3) +
+      eye(38, 54) + eye(62, 54) +
+      `<circle cx="46" cy="66" r="2.2" fill="${INK}"/><circle cx="54" cy="66" r="2.2" fill="${INK}"/>` +
+      ink("M40 74 Q50 82 60 74") +
+      blush(30, 70) + blush(70, 70) +
+      shine(34, 30, 9, 5, -30),
+  }),
+
+  mongoose: () => ({
+    defs: `<clipPath id="tail"><path d="M74 58 C54 28 20 24 6 42 C-2 56 6 70 20 71 C38 73 56 73 74 70 Z"/></clipPath>`,
+    shapes:
+      `<path fill="#b39a74" d="M74 58 C54 28 20 24 6 42 C-2 56 6 70 20 71 C38 73 56 73 74 70 Z"/>` +
+      `<rect x="58" y="70" width="18" height="26" rx="8" fill="#937a58"/>` +
+      `<rect x="132" y="70" width="18" height="26" rx="8" fill="#937a58"/>` +
+      `<ellipse cx="104" cy="60" rx="58" ry="28" fill="#c8ae86"/>` +
+      `<circle cx="148" cy="30" r="11" fill="#c8ae86"/>` +
+      `<ellipse cx="160" cy="52" rx="32" ry="27" fill="#c8ae86"/>` +
+      `<ellipse cx="184" cy="61" rx="16" ry="13" fill="#c8ae86"/>`,
+    details:
+      `<g clip-path="url(#tail)">` + line("M18 26 Q26 50 16 76 M38 24 Q46 50 38 78 M58 30 Q64 50 58 76", "#8a7150", 8) + `</g>` +
+      `<ellipse cx="106" cy="77" rx="40" ry="8" fill="#ebd9b6"/>` +
+      `<circle cx="148" cy="30" r="5.5" fill="#f2c4a0"/>` +
+      `<ellipse cx="196" cy="57" rx="6.5" ry="5.5" fill="${INK}"/>` +
+      eye(162, 46, 6.5) +
+      ink("M176 70 Q184 76 191 70", 3.5) +
+      blush(170, 62, 7) +
+      shine(92, 44, 16, 5, -8),
+  }),
+
+  deer: () => ({
+    back: [{ d: "M140 34 L132 8 M134 18 L120 10 M164 34 L172 8 M170 18 L184 10", w: 7, color: "#8a5530" }],
+    shapes:
+      `<rect x="22" y="160" width="16" height="36" rx="7" fill="#c9772f"/>` +
+      `<rect x="52" y="160" width="16" height="36" rx="7" fill="#c9772f"/>` +
+      `<rect x="134" y="160" width="16" height="36" rx="7" fill="#c9772f"/>` +
+      `<rect x="164" y="160" width="16" height="36" rx="7" fill="#c9772f"/>` +
+      `<ellipse cx="12" cy="126" rx="12" ry="16" fill="#e08a3c"/>` +
+      `<rect x="8" y="106" width="184" height="66" rx="33" fill="#e08a3c"/>` +
+      `<path d="M128 124 L136 72 L176 72 L180 124 Z" fill="#e08a3c"/>` +
+      `<ellipse cx="118" cy="46" rx="21" ry="10" transform="rotate(-25 118 46)" fill="#e08a3c"/>` +
+      `<ellipse cx="152" cy="56" rx="32" ry="30" fill="#e08a3c"/>` +
+      `<ellipse cx="176" cy="70" rx="20" ry="16" fill="#e08a3c"/>`,
+    details:
+      `<rect x="22" y="188" width="16" height="8" rx="3" fill="#5a3a22"/>` +
+      `<rect x="52" y="188" width="16" height="8" rx="3" fill="#5a3a22"/>` +
+      `<rect x="134" y="188" width="16" height="8" rx="3" fill="#5a3a22"/>` +
+      `<rect x="164" y="188" width="16" height="8" rx="3" fill="#5a3a22"/>` +
+      `<ellipse cx="9" cy="132" rx="6" ry="9" fill="#fff6e0"/>` +
+      `<rect x="34" y="154" width="132" height="13" rx="6.5" fill="#f8dcae"/>` +
+      [[36,124],[60,138],[84,120],[106,140],[126,122],[150,138],[74,152],[42,146],[170,124]]
+        .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.5" fill="#fff6e0"/>`).join("") +
+      `<ellipse cx="118" cy="46" rx="11" ry="4" transform="rotate(-25 118 46)" fill="#f4b8a4"/>` +
+      `<ellipse cx="178" cy="74" rx="14" ry="10" fill="#f8dcae"/>` +
+      `<ellipse cx="191" cy="66" rx="6" ry="5" fill="${INK}"/>` +
+      eye(152, 52) + blush(140, 70) +
+      ink("M172 80 Q178 84 184 80", 3) +
+      shine(70, 116, 28, 5, -2),
+  }),
+
+  // Indian cobra, reared with its hood spread, facing you. Snakes have no
+  // eyelids, so it never blinks — both frames are identical on purpose.
+  cobra: () => {
+    const body = "M46 64 C80 42 110 44 146 66 S236 96 276 68 S318 54 338 72";
+    const tail = "M36 49 C18 62 8 78 -4 90 C2 96 14 94 22 90 C34 84 46 80 56 79 Z";
+    const hood = "M350 16 C394 16 418 40 414 64 C411 86 390 100 350 100 C310 100 289 86 286 64 C282 40 306 16 350 16 Z";
+    const snakeEye = x =>
+      `<circle cx="${x}" cy="29" r="7.5" fill="#e7a92a" stroke="${INK}" stroke-width="2.5"/>` +
+      `<circle cx="${x}" cy="29.5" r="4.2" fill="#140c06"/>` +
+      `<circle cx="${x + 2}" cy="26.5" r="1.8" fill="#fff"/>` +
+      // heavy brow scale over the eye: the cobra's stern look
+      `<path d="M${x - 10} 27 Q${x} 20 ${x + 10} 27 L${x + 10} 19 L${x - 10} 19 Z" fill="#a47e35"/>` +
+      ink(`M${x - 10} 27 Q${x} 20 ${x + 10} 27`, 3);
+    return {
+      defs:
+        `<pattern id="sc" width="12" height="9" patternUnits="userSpaceOnUse">` +
+          `<path d="M0 9 Q6 1 12 9 M-6 4.5 Q0 -3.5 6 4.5 M6 4.5 Q12 -3.5 18 4.5" fill="none" stroke="#4e3812" stroke-width="1.3" opacity=".5"/>` +
+        `</pattern>` +
+        `<mask id="bm" maskUnits="userSpaceOnUse" x="-30" y="-30" width="460" height="160">` +
+          `<path d="${body}" fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round"/>` +
+          `<path d="${tail}" fill="#fff"/>` +
+        `</mask>` +
+        `<clipPath id="hoodC"><path d="${hood}"/></clipPath>`,
+      back: [{ d: body, w: 36, color: "#b8913f" }],
+      shapes:
+        `<path fill="#b8913f" d="${tail}"/>` +
+        `<path fill="#b38b3c" d="${hood}"/>`,
+      details:
+        // body: dark cross-bands, overlapping scales, and round tube shading
+        `<g mask="url(#bm)">` +
+          `<path d="${body}" fill="none" stroke="#7a5820" stroke-width="40" stroke-dasharray="9 30" opacity=".6"/>` +
+          `<rect x="-30" y="-30" width="460" height="160" fill="url(#sc)"/>` +
+          `<path d="${body}" fill="none" stroke="#2a1a08" stroke-width="36" opacity=".22" transform="translate(0 10)"/>` +
+          `<path d="${body}" fill="none" stroke="#fff3cc" stroke-width="7" opacity=".35" transform="translate(0 -9)"/>` +
+        `</g>` +
+        // hood: scales, darker rim, pale belly scales with the throat band
+        `<g clip-path="url(#hoodC)">` +
+          `<rect x="280" y="10" width="140" height="100" fill="url(#sc)"/>` +
+          `<path d="${hood}" fill="none" stroke="#6d5020" stroke-width="12" opacity=".45"/>` +
+          // the hood's spreading ribs
+          line("M350 40 Q318 34 296 50 M350 44 Q324 50 292 70 M350 40 Q382 34 404 50 M350 44 Q376 50 408 70", "#7d5d24", 2.5, `opacity=".5"`) +
+          `<path d="M350 46 C376 46 392 60 389 78 C386 92 368 99 350 99 C332 99 314 92 311 78 C308 60 324 46 350 46 Z" fill="#ead49a"/>` +
+          line("M318 60 Q350 67 382 60 M314 70 Q350 78 386 70 M316 92 Q350 100 384 92", "#c7a964", 2) +
+          `<path d="M312 76 Q350 90 388 76 L387 85 Q350 99 313 85 Z" fill="#4a3418" opacity=".85"/>` +
+          `<ellipse cx="300" cy="62" rx="5" ry="10" fill="#4a3418" opacity=".8"/>` +
+          `<ellipse cx="400" cy="62" rx="5" ry="10" fill="#4a3418" opacity=".8"/>` +
+        `</g>`,
+      over:
+        `<path fill="#a47e35" d="M336 9 Q350 4 364 9 Q381 15 382 29 Q381 43 366 52 Q358 58 350 58 Q342 58 334 52 Q319 43 318 29 Q319 15 336 9 Z"/>`,
+      overDetails:
+        line("M350 10 L350 22 M338 14 Q344 22 350 22 Q356 22 362 14 M340 37 Q350 42 360 37", "#6b4f1f", 2, `opacity=".8"`) +
+        `<path d="M332 45 Q350 60 368 45 Q360 57 350 57 Q340 57 332 45 Z" fill="#d6ba74"/>` +
+        line("M332 46 Q340 54 350 55.5 Q360 54 368 46", "#4e3812", 2) +
+        `<ellipse cx="344" cy="49" rx="2" ry="1.6" fill="${INK}"/><ellipse cx="356" cy="49" rx="2" ry="1.6" fill="${INK}"/>` +
+        snakeEye(333) + snakeEye(367) +
+        line("M350 58 L350 70 M350 70 L345 77 M350 70 L355 77", "#d8344a", 3) +
+        shine(343, 14, 9, 3.5, -12),
+    };
+  },
+
+  // A Bengal tiger sitting tall like a temple statue: big head, white ruff,
+  // round belly, thick haunches, tail curled up at its side.
+  tiger: () => {
+    const BODY = "M100 84 C150 84 186 120 186 160 C186 186 166 198 140 198 L60 198 C34 198 14 186 14 160 C14 120 50 84 100 84 Z";
+    const tigerEye = x => BLINK ? eye(x, 56, 7.5) :
+      `<circle cx="${x}" cy="56" r="8.5" fill="#f6c33a" stroke="${INK}" stroke-width="3"/>` +
+      `<circle cx="${x}" cy="57" r="4.8" fill="${INK}"/>` +
+      `<circle cx="${x + 2.6}" cy="53.4" r="2.1" fill="#fff"/>` +
+      // a calm, half-lowered lid reads as confident rather than startled
+      `<path d="M${x - 10.5} 55 Q${x} 46 ${x + 10.5} 55 L${x + 10.5} 45 L${x - 10.5} 45 Z" fill="#f28a1f"/>` +
+      ink(`M${x - 10.5} 55 Q${x} 47 ${x + 10.5} 55`, 3);
+    return {
+      defs: `<clipPath id="tb"><path d="${BODY}"/><ellipse cx="38" cy="170" rx="31" ry="27"/><ellipse cx="162" cy="170" rx="31" ry="27"/></clipPath>`,
+      back: [{ d: "M166 190 C206 192 216 158 200 134", w: 15, color: "#f28a1f" }],
+      shapes:
+        `<path fill="#f28a1f" d="${BODY}"/>` +
+        `<ellipse cx="38" cy="170" rx="31" ry="27" fill="#ef8418"/>` +             // haunches
+        `<ellipse cx="162" cy="170" rx="31" ry="27" fill="#ef8418"/>` +
+        `<ellipse cx="32" cy="193" rx="23" ry="8" fill="#e27a14"/>` +              // hind feet
+        `<ellipse cx="168" cy="193" rx="23" ry="8" fill="#e27a14"/>` +
+        `<rect x="66" y="118" width="31" height="76" rx="15" fill="#f5962e"/>` +   // front legs
+        `<rect x="103" y="118" width="31" height="76" rx="15" fill="#f5962e"/>` +
+        `<ellipse cx="80" cy="191" rx="20" ry="10" fill="#f5962e"/>` +
+        `<ellipse cx="120" cy="191" rx="20" ry="10" fill="#f5962e"/>` +
+        `<circle cx="47" cy="22" r="18" fill="#f28a1f"/>` +                        // ears
+        `<circle cx="153" cy="22" r="18" fill="#f28a1f"/>` +
+        `<ellipse cx="100" cy="62" rx="62" ry="53" fill="#f28a1f"/>` +             // head
+        // white cheek ruffs — the tiger's mane
+        `<path fill="#fff4e0" d="M44 56 L24 66 L40 73 L22 86 L42 90 L32 103 L58 101 L54 70 Z"/>` +
+        `<path fill="#fff4e0" d="M156 56 L176 66 L160 73 L178 86 L158 90 L168 103 L142 101 L146 70 Z"/>`,
+      details:
+        `<circle cx="47" cy="24" r="8.5" fill="#fde2b5"/><circle cx="153" cy="24" r="8.5" fill="#fde2b5"/>` +
+        ink("M196 166 L210 160 M199 146 L213 145", 5) +                            // tail rings
+        `<g clip-path="url(#tb)">` +
+          ink("M14 132 Q32 138 24 154 M14 164 Q34 168 26 184 M186 132 Q168 138 176 154 M186 164 Q166 168 174 184", 6.5) +
+        `</g>` +
+        // chest bib
+        `<path d="M74 108 C86 120 114 120 126 108 C134 132 124 152 100 162 C76 152 66 132 74 108 Z" fill="#fff4e0"/>` +
+        ink("M67 132 Q64 160 67 186 M133 132 Q136 160 133 186 M100 160 L100 190", 3.2) +
+        ink("M67 150 L77 150 M67 166 L75 166 M133 150 L123 150 M133 166 L125 166", 4.5) +
+        ink("M73 193 L73 200 M87 193 L87 200 M113 193 L113 200 M127 193 L127 200 M24 196 L24 201 M40 196 L40 201 M160 196 L160 201 M176 196 L176 201", 2.5) +
+        `<ellipse cx="76" cy="40" rx="10" ry="6" fill="#fff4e0"/><ellipse cx="124" cy="40" rx="10" ry="6" fill="#fff4e0"/>` +
+        ink("M100 15 L100 31 M86 19 L90 33 M114 19 L110 33", 5) +
+        ink("M40 44 L54 48 M39 58 L52 60 M160 44 L146 48 M161 58 L148 60", 4) +
+        tigerEye(78) + tigerEye(122) +
+        `<ellipse cx="86" cy="82" rx="17" ry="13" fill="#fff4e0"/><ellipse cx="114" cy="82" rx="17" ry="13" fill="#fff4e0"/>` +
+        `<ellipse cx="100" cy="98" rx="13" ry="8" fill="#fff4e0"/>` +
+        [[81, 81], [76, 87], [119, 81], [124, 87]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="${INK}"/>`).join("") +
+        `<path d="M90 69 L110 69 L100 79 Z" fill="#ff8fa3" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
+        ink("M88 87 Q94 93 100 87 Q106 93 112 87", 3.5) +
+        shine(70, 28, 13, 5, -25) + shine(34, 150, 10, 5, -40),
+    };
+  },
+
+  peacock: () => {
+    // tail fan: feather rays + rings of eye-spots, all fanning from (150,124)
+    const fan = "M-4 118 C-10 38 62 -12 150 -12 C238 -12 310 38 304 118 C250 136 50 136 -4 118 Z";
+    let rays = "", spots = "";
+    for (let i = 0; i < 14; i++) {
+      const a = Math.PI + (i + 0.5) / 14 * Math.PI;
+      rays += `M150 124 L${(150 + Math.cos(a) * 190).toFixed(1)} ${(124 + Math.sin(a) * 170).toFixed(1)} `;
+    }
+    const ring = (n, rx, ry, s) => {
+      for (let i = 0; i < n; i++) {
+        const a = Math.PI + (i + 0.5) / n * Math.PI;
+        const x = 150 + Math.cos(a) * rx, y = 124 + Math.sin(a) * ry;
+        const rot = (a * 180 / Math.PI + 90).toFixed(1);
+        spots += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot}) scale(${s})">` +
+          `<ellipse rx="12" ry="16" fill="#e9c75e" stroke="${INK}" stroke-width="2.5"/>` +
+          `<ellipse rx="8.5" ry="12" fill="#2bb37f"/>` +
+          `<ellipse rx="5.5" ry="8" cy="1" fill="#2a5fd0"/>` +
+          `<ellipse rx="2.8" ry="4" cy="2" fill="#142350"/>` +
+          `<circle r="1.8" cx="-2" cy="-3" fill="#fff" opacity=".8"/></g>`;
+      }
+    };
+    ring(9, 126, 104, 1);
+    ring(6, 80, 66, 0.82);
+    return {
+      defs: `<radialGradient id="fanG" cx="150" cy="124" r="170" gradientUnits="userSpaceOnUse">` +
+              `<stop offset="0" stop-color="#155f4b"/><stop offset=".5" stop-color="#1f8a69"/><stop offset="1" stop-color="#3cc08f"/>` +
+            `</radialGradient><clipPath id="fanC"><path d="${fan}"/></clipPath>`,
+      back: [{ d: "M139 178 L136 198 M161 178 L164 198", w: 7, color: "#e89a3c" }],
+      shapes: `<path d="${fan}" fill="url(#fanG)"/>`,
+      details:
+        `<g clip-path="url(#fanC)">` + line(rays, "#0f5242", 3, `opacity=".55"`) + `</g>` +
+        spots +
+        shine(70, 28, 26, 7, -28) + shine(232, 28, 26, 7, 28),
+      over:
+        `<path fill="#2667d1" d="M150 40 C174 40 178 78 174 104 C198 126 198 174 170 190 L130 190 C102 174 102 126 126 104 C122 78 126 40 150 40 Z"/>` +
+        `<circle cx="150" cy="54" r="24" fill="#2f7fe6"/>`,
+      overDetails:
+        `<ellipse cx="150" cy="146" rx="20" ry="30" fill="#3f8cf0"/>` +
+        `<ellipse cx="121" cy="150" rx="14" ry="30" transform="rotate(12 121 150)" fill="#1e9a80" stroke="${INK}" stroke-width="3"/>` +
+        `<ellipse cx="179" cy="150" rx="14" ry="30" transform="rotate(-12 179 150)" fill="#1e9a80" stroke="${INK}" stroke-width="3"/>` +
+        `<ellipse cx="140" cy="53" rx="9" ry="7" fill="#fff"/><ellipse cx="160" cy="53" rx="9" ry="7" fill="#fff"/>` +
+        eye(141, 53, 5) + eye(159, 53, 5) +
+        `<path d="M143 64 L157 64 L150 77 Z" fill="#f2b24a" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
+        blush(131, 67, 5.5) + blush(169, 67, 5.5) +
+        shine(140, 38, 8, 4, -25) + shine(142, 120, 6, 14, 0),
+      top:
+        line("M150 32 L138 8 M150 32 L150 4 M150 32 L162 8", INK, 3) +
+        [[138, 8], [150, 4], [162, 8]].map(([x, y]) =>
+          `<circle cx="${x}" cy="${y}" r="5.5" fill="#2f7fe6" stroke="${INK}" stroke-width="2.5"/>`).join("") +
+        ink("M132 198 L136 198 L141 198 M159 198 L164 198 L169 198", 3.5),
+    };
+  },
+
+  elephant: () => ({
+    front: [{ d: "M100 106 C100 140 96 160 116 172 C128 178 138 168 130 158", w: 26, color: "#a9b6c8" }],
+    shapes:
+      `<ellipse cx="34" cy="80" rx="34" ry="46" fill="#8f9db1"/>` +
+      `<ellipse cx="166" cy="80" rx="34" ry="46" fill="#8f9db1"/>` +
+      `<rect x="42" y="140" width="42" height="56" rx="16" fill="#97a5b8"/>` +
+      `<rect x="116" y="140" width="42" height="56" rx="16" fill="#97a5b8"/>` +
+      `<ellipse cx="100" cy="146" rx="64" ry="40" fill="#9aa8bb"/>` +
+      `<ellipse cx="100" cy="84" rx="57" ry="55" fill="#a9b6c8"/>`,
+    details:
+      `<ellipse cx="34" cy="82" rx="20" ry="30" fill="#f4b6c2"/>` +
+      `<ellipse cx="166" cy="82" rx="20" ry="30" fill="#f4b6c2"/>` +
+      line("M31 61 Q18 82 31 100 M169 61 Q182 82 169 100", "#cf819d", 4) +
+      [54, 72, 128, 146].map(x => `<ellipse cx="${x}" cy="190" rx="6" ry="4" fill="#fff8e8"/>`).join("") +
+      `<path d="M68 38 Q100 22 132 38 L122 60 Q100 70 78 60 Z" fill="#e0473f" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>` +
+      line("M74 42 Q100 30 126 42", "#ffd23f", 3) +
+      [[86,48],[100,44],[114,48],[100,58]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#ffd23f"/>`).join("") +
+      eye(76, 86) + eye(124, 86) +
+      blush(64, 104) + blush(136, 104) +
+      line("M84 114 Q76 128 88 134", INK, 11) + line("M84 114 Q76 128 88 134", "#fff8e8", 6) +
+      line("M116 114 Q124 128 112 134", INK, 11) + line("M116 114 Q124 128 112 134", "#fff8e8", 6) +
+      shine(72, 46, 14, 6, -30),
+    top: ink("M93 128 L107 128 M93 142 L107 142 M96 156 L110 154", 3.5),
+  }),
+};
+
+/**
+ * sp → { img, blink, shadow, ghost (canvases), url (svg data url for <img>),
+ *        pw, ph (size in board px) }
+ */
+const SPRITES = {};
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+const RES = DPR * 2.5;          // raster density: crisp when rotated and scaled up
+
+const svgUrl = svg => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+
+function rasterise(url, W, H) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = W; c.height = H;
+      c.getContext("2d").drawImage(img, 0, 0, W, H);
+      resolve(c);
+    };
+    img.onerror = () => reject(new Error("bad svg"));
+    img.src = url;
+  });
+}
+
+/** A flat-colour copy of a sprite's silhouette, optionally blurred. */
+function silhouette(src, color, blur) {
+  const c = document.createElement("canvas");
+  c.width = src.width; c.height = src.height;
+  const g = c.getContext("2d");
+  g.drawImage(src, 0, 0);
+  g.globalCompositeOperation = "source-in";
+  g.fillStyle = color;
+  g.fillRect(0, 0, c.width, c.height);
+  if (!blur) return c;
+  const d = document.createElement("canvas");
+  d.width = c.width; d.height = c.height;
+  const h = d.getContext("2d");
+  h.filter = `blur(${blur}px)`;          // browsers without canvas filters get a crisp shadow
+  h.drawImage(c, 0, 0);
+  return d;
+}
+
+function loadSprites() {
+  return Promise.all(SPECIES_KEYS.map(key => {
+    const s = SPECIES[key];
+    const pw = (s.w + PADC * 2) * CELL, ph = (s.h + PADC * 2) * CELL;
+    const W = Math.round(pw * RES), H = Math.round(ph * RES);
+    BLINK = false;
+    const art = ART[key]();
+    BLINK = true;
+    const shut = ART[key]();
+    BLINK = false;
+    return Promise.all([
+      rasterise(svgUrl(animalSVG(s.w, s.h, art, W, H)), W, H),
+      rasterise(svgUrl(animalSVG(s.w, s.h, shut, W, H)), W, H),
+    ]).then(([img, blink]) => {
+      SPRITES[key] = {
+        img, blink, pw, ph,
+        shadow: silhouette(img, "#04120a", 3 * RES),
+        ghost:  silhouette(img, "#fff4cf", 0),
+        url: svgUrl(animalSVG(s.w, s.h, art)),
+      };
+    }).catch(() => { throw new Error("sprite failed: " + key); });
+  }));
+}
+
+/** Draw a sprite centred on the current origin (caller sets rotation). */
+function drawSprite(g, sp, scale = 1, layer = "img") {
+  const s = SPRITES[sp];
+  g.drawImage(s[layer], -s.pw / 2 * scale, -s.ph / 2 * scale, s.pw * scale, s.ph * scale);
+}
+
+/** Each animal blinks on its own rhythm; `seed` keeps neighbours out of sync. */
+function isBlinking(seed) {
+  const period = 2.6 + (seed * 0.731 % 1) * 2.8;
+  return (clock + seed * 1.37) % period < 0.13;
+}
+
+/* ============================================================================
+   5. BODIES
+   ========================================================================== */
+
+/**
+ * A body is a rigid group of one or more whole animals sharing one transform.
+ * parts: [{sp, k, px, py, fed}] — px/py is each sprite's centre in cell units.
+ * Cells are expanded from the parts and re-centred on the centre of mass.
+ * Offsets may be half-integers, but the DIFFERENCE between any two cells is
+ * always an integer — which is what lets snapping recover exact grid coords.
+ */
+function buildBody(parts) {
+  const cells = [];
+  parts.forEach((p, i) => {
+    for (const [rx, ry] of SPECIES[p.sp].rel) {
+      const [qx, qy] = rotQ(rx, ry, p.k);
+      cells.push({ ox: p.px + qx, oy: p.py + qy, part: i });
+    }
+  });
+  let mx = 0, my = 0;
+  for (const c of cells) { mx += c.ox; my += c.oy; }
+  mx /= cells.length; my /= cells.length;
+  for (const c of cells) { c.ox -= mx; c.oy -= my; }
+
+  // physics come from the biggest animal; mass from the heaviest
+  let dom = SPECIES[parts[0].sp], domN = 0, mass = 0, heavy = false;
+  for (const p of parts) {
+    const s = SPECIES[p.sp];
+    p.px -= mx; p.py -= my;
+    if (s.rel.length > domN) { domN = s.rel.length; dom = s; }
+    mass = Math.max(mass, s.mass);
+    heavy = heavy || !!s.heavy;
+  }
+
+  return { mx, my, body: {
+    parts, cells,
+    x: 0, y: 0, vx: 0, vy: 0,
+    angle: 0, angVel: 0, targetAngle: 0,
+    mass, heavy,
+    restitution: dom.rest,
+    friction: dom.fric,
+    contactFrames: 0,
+    touched: false,             // has it landed on something yet?
+    airtime: 0,
+    squash: 0,
+    isPlayer: false,
+    dropped: false,             // hard-dropped: ignores the fall-speed cap
+    alert: 0,                   // s left on the "!" bubble of a fleeing animal
+    seed: Math.random() * 97,   // keeps blinking out of sync
+    dead: false,
+  }};
+}
+
+function spawnPiece(sp) {
+  const { body: b } = buildBody([{ sp, k: 0, px: 0, py: 0, fed: 0 }]);
+  const s = SPECIES[sp];
+  let minOx = Infinity, maxOy = -Infinity;
+  for (const c of b.cells) { minOx = Math.min(minOx, c.ox); maxOy = Math.max(maxOy, c.oy); }
+  // line the cells up with the columns, bottom row just peeking into the well
+  const leftCol = Math.floor((COLS - s.w) / 2);
+  b.x = LEFT + (leftCol + 0.5 - minOx) * CELL;
+  b.y = TOP + CELL * 0.8 - (maxOy + 0.5) * CELL;
+  b.vy = fallSpeed();
+  b.isPlayer = true;
+  b.sp = sp;
+  bodies.push(b);
+  player = b;
+  return b;
+}
+
+/** Settled animals → one dynamic body. The heart of every cascade. */
+function liberateAnimals(ids, vx = 0, vy = 0, spin = 0) {
+  if (!ids.length) return null;
+  const parts = ids.map(id => {
+    const a = animals.get(id);
+    return { sp: a.sp, k: a.k, px: a.cc, py: a.rr, fed: a.fed };
+  });
+  const { body: b, mx, my } = buildBody(parts);
+  b.x = cellX(mx); b.y = cellY(my);
+  b.vx = vx; b.vy = vy; b.angVel = spin;
+  b.touched = true;                   // already in the stack, so no grace period
+  for (const id of ids) removeAnimal(id);
+  bodies.push(b);
+  boardDirty = true;
+  return b;
+}
+
+function removeAnimal(id) {
+  const a = animals.get(id);
+  if (!a) return;
+  for (const [r, c] of a.cells) if (grid[r][c] === id) grid[r][c] = 0;
+  animals.delete(id);
+}
+
+/** Where an animal's mouth is, in world space. */
+function mouthOf(a) {
+  const s = SPECIES[a.sp];
+  const [mx, my] = rotQ(s.mouthRel[0], s.mouthRel[1], a.k);
+  return [cellX(a.cc) + mx * CELL, cellY(a.rr) + my * CELL];
+}
+
+/* ============================================================================
+   6. PHYSICS
+   ========================================================================== */
+
+/**
+ * Collision uses cell-vs-grid sampling: each body cell is tested as an
+ * axis-aligned box at its rotated world position. This is an arcade
+ * approximation of rotating rigid-body contact — deliberately so. It is cheap,
+ * stable, and tunable, and combined with the contact torque below it produces
+ * convincing tumbling without the twitchiness of true SAT contact resolution.
+ */
+function collide(body) {
+  const cos = Math.cos(body.angle), sin = Math.sin(body.angle);
+  const half = CELL / 2;
+
+  let pushL = 0, pushR = 0, pushU = 0, pushD = 0;
+  let sumNX = 0, sumNY = 0, deepest = 0;
+  let contactX = 0, contactY = 0, hits = 0;
+
+  for (const c of body.cells) {
+    const wx = body.x + (c.ox * cos - c.oy * sin) * CELL;
+    const wy = body.y + (c.ox * sin + c.oy * cos) * CELL;
+    const l = wx - half, r = wx + half, t = wy - half, bm = wy + half;
+
+    const add = (nx, ny, pen) => {
+      if (pen <= 0) return;
+      if (nx > 0) pushR = Math.max(pushR, pen);
+      else if (nx < 0) pushL = Math.max(pushL, pen);
+      if (ny > 0) pushD = Math.max(pushD, pen);
+      else if (ny < 0) pushU = Math.max(pushU, pen);
+      sumNX += nx * pen; sumNY += ny * pen;
+      hits++;
+      if (pen > deepest) { deepest = pen; contactX = wx; contactY = wy; }
+    };
+
+    // walls & floor (the ceiling is open — animals fall in from above)
+    add( 1, 0, LEFT - l);
+    add(-1, 0, r - RIGHT);
+    add( 0,-1, bm - BOTTOM);
+
+    // settled stack
+    const c0 = Math.floor((l - LEFT) / CELL), c1 = Math.floor((r - LEFT) / CELL);
+    const r0 = Math.floor((t - TOP)  / CELL), r1 = Math.floor((bm - TOP) / CELL);
+    for (let gr = r0; gr <= r1; gr++) {
+      for (let gc = c0; gc <= c1; gc++) {
+        if (!occupied(gr, gc)) continue;
+        const gx = cellX(gc), gy = cellY(gr);
+        const ox = Math.min(r, gx + half) - Math.max(l, gx - half);
+        const oy = Math.min(bm, gy + half) - Math.max(t, gy - half);
+        if (ox <= 0 || oy <= 0) continue;
+        // minimum-penetration axis
+        if (ox < oy) add(wx < gx ? -1 : 1, 0, ox);
+        else         add(0, wy < gy ? -1 : 1, oy);
+      }
+    }
+  }
+
+  if (!hits) { body.contactFrames = 0; return null; }
+
+  // positional correction
+  body.x += pushR - pushL;
+  body.y += pushD - pushU;
+
+  // aggregate contact normal
+  let nx = sumNX, ny = sumNY;
+  const len = Math.hypot(nx, ny) || 1;
+  nx /= len; ny /= len;
+
+  const vn = body.vx * nx + body.vy * ny;
+  const impactSpeed = -vn;
+
+  if (vn < 0) {
+    const e = impactSpeed < TUNE.MIN_BOUNCE_V ? 0 : body.restitution;
+    const jn = -(1 + e) * vn;                 // per-unit-mass normal impulse
+    body.vx += jn * nx;
+    body.vy += jn * ny;
+
+    // tangential friction
+    const tx = -ny, ty = nx;
+    const vt = body.vx * tx + body.vy * ty;
+    body.vx -= tx * vt * body.friction;
+    body.vy -= ty * vt * body.friction;
+
+    // contact torque — off-centre hits induce spin, so animals tumble
+    const rx = contactX - body.x, ry = contactY - body.y;
+    let spin = (rx * jn * ny - ry * jn * nx) * TUNE.SPIN_FACTOR / body.cells.length;
+    if (body.isPlayer) spin *= TUNE.PLAYER_SPIN;
+    body.angVel = clamp(body.angVel + spin, -TUNE.MAX_ANG_VEL, TUNE.MAX_ANG_VEL);
+
+    if (impactSpeed > TUNE.MIN_BOUNCE_V) {
+      body.restitution *= TUNE.BOUNCE_DECAY;  // guarantees settling
+      onImpact(body, contactX, contactY, impactSpeed, nx, ny);
+    }
+  }
+
+  return { nx, ny, x: contactX, y: contactY, speed: impactSpeed };
+}
+
+/** Impact effects: juice, plus the elephant stomp. */
+function onImpact(body, x, y, speed, nx, ny) {
+  const power = clamp(speed / 1400, 0, 1);
+  const groundY = Math.min(y + CELL * 0.43, BOTTOM - 3);
+  shake = Math.max(shake, power * (body.heavy ? 14 : 8));
+  body.squash = Math.min(0.3, power * 0.4);
+  if (speed > 240 && ny < -0.3) {
+    dust(x, groundY, Math.round(2 + power * 6), power);
+    if (body.dropped && !body.heavy && speed > 650) {
+      addAccent("land", x, groundY, "#f9ce8b", 0.28);
+      burst(x, groundY - 2, 4, "#e8b87a", 0.19, "spark");
+    }
+    tone(110 + power * 80, 0.07, 0.12 + power * 0.15, "triangle", 60);
+  } else if (speed > 240) {
+    tone(110 + power * 80, 0.07, 0.10 + power * 0.1, "triangle", 60);
+  }
+
+  // ---- STOMP: a heavy animal slamming down bounces small critters up ------
+  if (!body.heavy || speed < TUNE.STOMP_V || ny > -0.5) return;
+  addAccent("stomp", x, groundY, "#f9ce8b", 0.48);
+  const hit = [];
+  for (const a of animals.values()) {
+    if (hit.length >= TUNE.STOMP_MAX) break;
+    if (SPECIES[a.sp].rel.length > 2) continue;
+    if (a.cells.some(([r, c]) => Math.hypot(cellX(c) - x, cellY(r) - y) / CELL < TUNE.STOMP_RADIUS))
+      hit.push(a.id);
+  }
+  for (const id of hit) {
+    liberateAnimals([id], rand(-170, 170), -speed * 0.45 - 180, rand(-4, 4));
+  }
+  if (hit.length) {
+    addFlash("STOMP!", "#c9d3e2");
+    score += hit.length * 25;
+    boom(0.25);
+  }
+}
+
+function fallSpeed() {
+  return Math.min(TUNE.FALL_MAX,
+    TUNE.FALL_SPEED + Math.max(0, pieces - 1) * TUNE.FALL_PER_PIECE + (level - 1) * TUNE.FALL_PER_LEVEL);
+}
+
+function stepBody(body, dt) {
+  const controlled = body.isPlayer && phase === "playing";
+  if (controlled) applyInput(body, dt);
+
+  const soft = controlled && keys.softdrop;
+  body.vy += TUNE.GRAVITY * (soft ? TUNE.SOFT_DROP_MULT : 1) * dt;
+  // the player's animal descends at a steady, steerable pace
+  if (controlled && !body.dropped) {
+    body.vy = Math.min(body.vy, fallSpeed() * (soft ? TUNE.SOFT_DROP_MULT : 1));
+  }
+
+  body.vx *= TUNE.AIR_DAMP;
+  body.angVel *= TUNE.ANG_DAMP;
+
+  // anti-chaos valve: nothing may bounce around forever
+  if (body.touched) {
+    body.airtime += dt;
+    if (body.airtime > TUNE.MAX_AIRTIME) {
+      body.vx *= TUNE.FORCE_DAMP;
+      body.vy *= TUNE.FORCE_DAMP;
+      body.angVel *= TUNE.FORCE_DAMP;
+      body.restitution = 0;
+    }
+  }
+
+  const sp = Math.hypot(body.vx, body.vy);
+  if (sp > TUNE.MAX_SPEED) {
+    body.vx = body.vx / sp * TUNE.MAX_SPEED;
+    body.vy = body.vy / sp * TUNE.MAX_SPEED;
+  }
+
+  body.x += body.vx * dt;
+  body.y += body.vy * dt;
+  body.angle += body.angVel * dt;
+  body.squash *= 0.88;
+  if (body.alert > 0) body.alert -= dt;
+
+  const contact = collide(body);
+  if (contact) {
+    // Only a supporting contact counts as landing. Brushing a wall on the way
+    // down must not start the force-settle clock.
+    if (contact.ny < -0.3) body.touched = true;
+    const slow = Math.hypot(body.vx, body.vy) < TUNE.REST_SPEED;
+    const still = Math.abs(body.angVel) < TUNE.REST_ANG;
+    if (slow && still && body.touched) body.contactFrames++;
+    else body.contactFrames = 0;
+  }
+
+  const restFrames = body.isPlayer ? TUNE.PLAYER_REST_FRAMES : TUNE.REST_FRAMES;
+  if (body.contactFrames >= restFrames ||
+      (body.touched && body.airtime > TUNE.FORCE_SETTLE)) settle(body);
+}
+
+/* ============================================================================
+   7. SETTLE → SNAP → BAKE
+   ========================================================================== */
+
+/**
+ * Round the body to the nearest quarter-turn and grid cell, resolve any
+ * overlap by lifting it, then bake each animal in it into the static grid.
+ */
+function settle(body) {
+  const k = Math.round(body.angle / (Math.PI / 2));
+  const rot = body.cells.map(c => {
+    const [ox, oy] = rotQ(c.ox, c.oy, k);
+    return { ox, oy, part: c.part };
+  });
+
+  // Anchor on cell 0, then use exact integer deltas for the rest. Rounding each
+  // cell independently could distort the shape; this cannot.
+  const gx0 = (body.x + rot[0].ox * CELL - LEFT) / CELL - 0.5;
+  const gy0 = (body.y + rot[0].oy * CELL - TOP)  / CELL - 0.5;
+  let col0 = Math.round(gx0), row0 = Math.round(gy0);
+
+  const rel = rot.map(c => ({
+    dc: Math.round(c.ox - rot[0].ox),
+    dr: Math.round(c.oy - rot[0].oy),
+    part: c.part,
+  }));
+
+  // clamp horizontally into the well
+  let minDC = Infinity, maxDC = -Infinity, maxDR = -Infinity;
+  for (const c of rel) {
+    minDC = Math.min(minDC, c.dc); maxDC = Math.max(maxDC, c.dc);
+    maxDR = Math.max(maxDR, c.dr);
+  }
+  col0 = clamp(col0, -minDC, COLS - 1 - maxDC);
+  if (row0 + maxDR > ROWS - 1) row0 = ROWS - 1 - maxDR;
+
+  // lift until it fits
+  const fits = r0 => rel.every(c => {
+    const r = r0 + c.dr, cc = col0 + c.dc;
+    if (cc < 0 || cc >= COLS || r >= ROWS) return false;
+    return r < 0 || grid[r][cc] === 0;
+  });
+  let guard = ROWS + 6;
+  while (!fits(row0) && guard-- > 0) row0--;
+
+  // bake: one settled animal per part, keeping its own orientation
+  const half = v => Math.round(v * 2) / 2;      // sprite centres sit on .0 / .5
+  const ids = body.parts.map(p => {
+    const [qx, qy] = rotQ(p.px, p.py, k);
+    const id = nextId++;
+    animals.set(id, {
+      id, sp: p.sp, k: (p.k + k) & 3,
+      cc: half(col0 + qx - rot[0].ox),
+      rr: half(row0 + qy - rot[0].oy),
+      cells: [], fed: p.fed,
+      bump: body.isPlayer ? 1 : 0.6,
+      fresh: body.isPlayer,         // just dropped by the player → may flee
+    });
+    return id;
+  });
+
+  let topRow = Infinity;
+  for (const c of rel) {
+    const r = row0 + c.dr, cc = col0 + c.dc;
+    topRow = Math.min(topRow, r);
+    if (inBounds(r, cc)) {
+      const id = ids[c.part];
+      grid[r][cc] = id;
+      animals.get(id).cells.push([r, cc]);
+    }
+  }
+  for (const id of ids) if (!animals.get(id).cells.length) animals.delete(id);
+
+  body.dead = true;
+  boardDirty = true;
+  if (body === player) { player = null; phase = "settling"; }
+  if (topRow < 0) gameOver();
+}
+
+/* ============================================================================
+   8. BOARD RULES — eating, heading home, stampedes, collapse
+   ========================================================================== */
+
+function fullRows() {
+  const out = [];
+  for (let r = 0; r < ROWS; r++) {
+    if (grid[r].every(id => id !== 0)) out.push(r);
+  }
+  return out;
+}
+
+/** A full row: every animal touching it stampedes off the board. */
+function stampede(mult) {
+  const rows = fullRows();
+  if (!rows.length) return 0;
+  const ids = new Set();
+  for (const r of rows) for (let c = 0; c < COLS; c++) ids.add(grid[r][c]);
+
+  let i = 0;
+  for (const id of ids) {
+    const a = animals.get(id);
+    const x = cellX(a.cc), y = cellY(a.rr);
+    // only the first runner holds up play, briefly, so the row reads as cleared
+    fx.push({ type: "run", sp: a.sp, k: a.k, x, y,
+              dir: x < LEFT + BOARD_W / 2 ? -1 : 1,
+              t: -i * 0.04, dur: 0.65, block: i === 0 });
+    removeAnimal(id);
+    i++;
+  }
+  for (const r of rows) {
+    addAccent("sweep", LEFT + BOARD_W / 2, cellY(r), "#fff1b6", 0.58);
+    for (let c = 0; c < COLS; c++) {
+      dust(cellX(c), cellY(r) + CELL * 0.4, 1, 0.7);
+      burst(cellX(c), cellY(r), 1, c % 2 ? "#95ce77" : "#e9ba68", 0.7, "leaf");
+    }
+  }
+
+  cleared += ids.size;
+  const gained = rows.length * rows.length * 200 * mult;
+  score += gained;
+  addFlash("STAMPEDE!", "#ffb43a");
+  popup(`+${gained}`, LEFT + BOARD_W / 2, cellY(rows[0]) - 10, "#ffb43a");
+  shake = Math.max(shake, 12);
+  boom(0.35);
+  return ids.size;
+}
+
+/**
+ * One feeding pass. Every predator touching its food eats one meal; a predator
+ * that is now full heads home. Higher tiers eat first, so a mongoose gets the
+ * cobra before the cobra gets the frog.
+ */
+function eatPass(mult) {
+  const preds = [...animals.values()]
+    .filter(a => SPECIES[a.sp].eats)
+    .sort((a, b) => SPECIES[b.sp].tier - SPECIES[a.sp].tier);
+  const gone = new Set();
+  let meals = 0;
+
+  for (const p of preds) {
+    if (gone.has(p.id)) continue;
+    const s = SPECIES[p.sp];
+    let prey = null;
+    search:
+    for (const [r, c] of p.cells) {
+      for (const [dr, dc] of DIRS) {
+        const nr = r + dr, nc = c + dc;
+        if (!inBounds(nr, nc)) continue;
+        const id = grid[nr][nc];
+        if (!id || id === p.id || gone.has(id)) continue;
+        const q = animals.get(id);
+        if (s.eats.includes(q.sp)) { prey = q; break search; }
+      }
+    }
+    if (!prey) continue;
+
+    meals++;
+    gone.add(prey.id);
+    const [mx, my] = mouthOf(p);
+    const pts = 40 * (SPECIES[prey.sp].rel.length + 1) * mult;
+    score += pts;
+    cleared++;
+    fx.push({ type: "gulp", sp: prey.sp, k: prey.k,
+              x: cellX(prey.cc), y: cellY(prey.rr), tx: mx, ty: my,
+              spin: Math.random() < 0.5 ? -1 : 1,
+              t: 0, dur: TUNE.GULP_TIME, block: true,
+              onEnd: () => {
+                addAccent("meal", mx, my, "#ffe0a0", 0.34);
+                burst(mx, my, 6, "#fff1c4", 0.5, "spark");
+                burst(mx, my, 5, "#ffd23f", 0.4, "dot");
+                const pa = animals.get(p.id);
+                if (pa) pa.bump = 1;
+                tone(380, 0.16, 0.25, "sine", 110);
+              } });
+    popup(`GULP +${pts}`, mx, my - CELL * 0.6, "#fff1c4");
+    removeAnimal(prey.id);
+    p.fed++;
+
+    if (p.fed >= s.full) {
+      gone.add(p.id);
+      cleared++;
+      const bonus = 150 * mult;
+      score += bonus;
+      fx.push({ type: "home", sp: p.sp, k: p.k, x: cellX(p.cc), y: cellY(p.rr),
+                t: -TUNE.GULP_TIME, dur: TUNE.HOME_TIME, block: false,
+                onStart: () => {
+                  addAccent("home-light", cellX(p.cc), cellY(p.rr), "#ffbdb6", 0.62);
+                  burst(cellX(p.cc), cellY(p.rr), 7, "#ff7d96", 0.5, "heart");
+                  chime();
+                } });
+      popup(`FULL! +${bonus}`, cellX(p.cc), cellY(p.rr) - CELL, "#ff9eb4", TUNE.GULP_TIME);
+      removeAnimal(p.id);
+    }
+  }
+  return meals;
+}
+
+/**
+ * Fear. Agile prey (frog, monkey, deer) that the player has JUST dropped next
+ * to something that eats it leaps away — once. It can't flee if something is
+ * sitting on it. The way to catch prey is to drop the hunter onto it, or pin it.
+ */
+function fleePass() {
+  const runners = [];
+  for (const a of animals.values()) {
+    if (!a.fresh || !SPECIES[a.sp].agile) continue;
+    const pinned = a.cells.some(([r, c]) => r > 0 && grid[r - 1][c] && grid[r - 1][c] !== a.id);
+    if (pinned) continue;
+    let hunter = null;
+    for (const [r, c] of a.cells) {
+      for (const [dr, dc] of DIRS) {
+        const id = inBounds(r + dr, c + dc) ? grid[r + dr][c + dc] : 0;
+        if (!id || id === a.id) continue;
+        const h = animals.get(id);
+        if ((SPECIES[h.sp].eats || []).includes(a.sp)) { hunter = h; break; }
+      }
+      if (hunter) break;
+    }
+    if (hunter) runners.push([a, hunter]);
+  }
+  for (const a of animals.values()) a.fresh = false;
+
+  for (const [a, h] of runners) {
+    // leap away from the hunter; if lined up vertically, toward the roomier side
+    let dir = Math.sign(a.cc - h.cc);
+    if (!dir) {
+      let left = 0, right = 0;
+      for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++)
+        if (grid[r][c]) (c < a.cc ? left++ : right++);
+      dir = left <= right ? -1 : 1;
+    }
+    const b = liberateAnimals([a.id], dir * TUNE.FLEE_VX * rand(0.85, 1.1), -TUNE.FLEE_VY * rand(0.92, 1.05), dir * 0.6);
+    b.alert = 0.9;
+    b.restitution = 0.15;
+    addAccent("flee", cellX(a.cc), cellY(a.rr) + CELL * 0.4, "#bfe7ff", 0.32);
+    dust(cellX(a.cc), cellY(a.rr) + CELL * 0.4, 3, 0.4);
+    popup("EEK!", cellX(a.cc), cellY(a.rr) - CELL * 0.8, "#bfe7ff");
+    tone(340, 0.18, 0.16, "sine", 900);
+  }
+  return runners.length;
+}
+
+/** Which settled animals rest on the floor, directly or via others below them. */
+function supportedSet() {
+  const sup = new Set();
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const a of animals.values()) {
+      if (sup.has(a.id)) continue;
+      const held = a.cells.some(([r, c]) => {
+        if (r === ROWS - 1) return true;
+        const below = grid[r + 1][c];
+        return below !== 0 && below !== a.id && sup.has(below);
+      });
+      if (held) { sup.add(a.id); changed = true; }
+    }
+  }
+  return sup;
+}
+
+/**
+ * Collapse: anything with nothing underneath falls. Unsupported animals that
+ * touch each other fall together as one rigid group, so a stack never falls
+ * through itself.
+ */
+function collapse() {
+  const sup = supportedSet();
+  const loose = [...animals.values()].filter(a => !sup.has(a.id));
+  if (!loose.length) return 0;
+
+  const looseIds = new Set(loose.map(a => a.id));
+  const seen = new Set();
+  let groups = 0;
+  for (const a of loose) {
+    if (seen.has(a.id)) continue;
+    const group = [], q = [a.id];
+    seen.add(a.id);
+    while (q.length) {
+      const id = q.pop();
+      group.push(id);
+      for (const [r, c] of animals.get(id).cells) {
+        for (const [dr, dc] of DIRS) {
+          const nr = r + dr, nc = c + dc;
+          if (!inBounds(nr, nc)) continue;
+          const o = grid[nr][nc];
+          if (o && looseIds.has(o) && !seen.has(o)) { seen.add(o); q.push(o); }
+        }
+      }
+    }
+    liberateAnimals(group, rand(-20, 20), 30, rand(-0.3, 0.3));
+    groups++;
+  }
+  return groups;
+}
+
+/** Runs once the board is completely still. Drives the cascade. */
+function resolveBoard() {
+  // chainDepth counts EVERY resolve pass, not just scoring ones — that is what
+  // guarantees the cascade terminates.
+  chainDepth++;
+  const mult = chain + 1;
+
+  const ran = stampede(mult);
+  if (fleePass()) return;           // wait for the leapers to land, then look again
+  const ate = eatPass(mult);
+  if (ran || ate) {
+    chain = mult;
+    if (chain >= 2 && !ran) addFlash(`COMBO x${chain}`, "#ff9e5e");
+    const was = level;
+    level = 1 + Math.floor(cleared / TUNE.CLEARS_PER_LEVEL);
+    if (level > was) {
+      addFlash(`LEVEL ${level}!`, "#9fe6ff");
+      tone(660, 0.12, 0.10, "triangle", null, 0.25);
+      tone(990, 0.25, 0.12, "triangle", null, 0.37);
+    }
+    boardDirty = true;              // look again once the gulps finish
+    return;
+  }
+
+  const fell = chainDepth < TUNE.MAX_CHAIN ? collapse() : 0;
+  if (!fell) {
+    chain = 0; chainDepth = 0;
+    if (phase !== "over") nextPiece();
+  }
+}
+
+/* ============================================================================
+   9. PLAYER INPUT
+   ========================================================================== */
+
+function applyInput(b, dt) {
+  let dir = 0;
+  if (keys.left)  dir -= 1;
+  if (keys.right) dir += 1;
+
+  if (dir) {
+    b.vx += dir * TUNE.MOVE_ACCEL * dt;
+    b.vx = clamp(b.vx, -TUNE.MAX_LATERAL, TUNE.MAX_LATERAL);
+  } else {
+    b.vx *= TUNE.LATERAL_DAMP;   // strong damping keeps nudges crisp
+  }
+
+  // ease toward the target angle so rotation reads as a real spin
+  let diff = b.targetAngle - b.angle;
+  while (diff >  Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  b.angVel += diff * TUNE.ROT_STIFF * dt;
+  b.angVel *= TUNE.ROT_DAMP;
+}
+
+function rotate(d) {
+  if (!player || paused || phase !== "playing") return;
+  player.targetAngle += d * Math.PI / 2;
+  tone(560, 0.05, 0.07, "triangle");
+}
+
+function hardDrop() {
+  if (!player || paused || phase !== "playing") return;
+  player.dropped = true;
+  player.vy = Math.max(player.vy, TUNE.HARD_DROP_V);
+  player.restitution *= 0.7;
+  tone(220, 0.08, 0.15, "triangle", 90);
+}
+
+function doHold() {
+  if (!player || paused || holdUsed || phase !== "playing") return;
+  const sp = player.sp;
+  player.dead = true;
+  player = null;
+  if (holdSp) {
+    const h = holdSp;
+    holdSp = sp;
+    spawnPiece(h);
+  } else {
+    holdSp = sp;
+    nextPiece(true);
+  }
+  holdUsed = true;
+  drawPreviews();
+}
+
+/* ============================================================================
+   10. GAME FLOW
+   ========================================================================== */
+
+/**
+ * Weighted random with a nudge toward a working food chain: hungry predators
+ * on the board make their food more likely, and piles of prey summon predators.
+ */
+function pickSpecies() {
+  const w = {};
+  for (const k of SPECIES_KEYS) w[k] = SPECIES[k].weight;
+  for (const a of animals.values()) {
+    const s = SPECIES[a.sp];
+    if (s.eats) for (const prey of s.eats) w[prey] += 3;
+    for (const k of SPECIES_KEYS) {
+      const eats = SPECIES[k].eats;
+      if (eats && eats.includes(a.sp)) w[k] += 2;
+    }
+  }
+  let total = 0;
+  for (const k of SPECIES_KEYS) { w[k] = Math.min(w[k], SPECIES[k].weight * 3); total += w[k]; }
+  let roll = Math.random() * total;
+  for (const k of SPECIES_KEYS) {
+    roll -= w[k];
+    if (roll <= 0) return k;
+  }
+  return "grass";
+}
+
+function queueNext() { nextSp = pickSpecies(); }
+
+function nextPiece(skipHoldReset) {
+  if (phase === "over") return;
+  phase = "playing";
+  if (!skipHoldReset) { holdUsed = false; pieces++; }
+  spawnPiece(nextSp);
+  queueNext();
+  drawPreviews();
+}
+
+function gameOver() {
+  phase = "over";
+  player = null;
+  shake = 20;
+  addFlash("JUNGLE FULL!", "#ff7a59");
+  boom(0.4);
+}
+
+function reset() {
+  makeGrid();
+  animals.clear();
+  nextId = 1;
+  bodies = []; particles = []; fx = [];
+  player = null; holdSp = null; holdUsed = false;
+  score = 0; cleared = 0; level = 1; chain = 0; chainDepth = 0; pieces = 0;
+  phase = "playing"; paused = false; boardDirty = false;
+  shake = 0; flashText = null; flashTime = 0;
+  queueNext();
+  nextPiece();
+  updateHUD();
+}
+
+/* ============================================================================
+   11. EFFECTS, PARTICLES, AUDIO, HUD
+   ========================================================================== */
+
+function popup(text, x, y, color, delay = 0) {
+  fx.push({ type: "text", text, x, y, color, t: -delay, dur: 0.9, block: false });
+}
+
+function addAccent(type, x, y, color, dur) {
+  fx.push({ type, x, y, color, t: 0, dur });
+}
+
+const fxBlocking = () => fx.some(f => f.block);
+
+function stepFx(dt) {
+  for (let i = fx.length - 1; i >= 0; i--) {
+    const f = fx[i];
+    const before = f.t;
+    f.t += dt;
+    if (before < 0 && f.t >= 0 && f.onStart) f.onStart();
+    if (f.t >= f.dur) {
+      fx.splice(i, 1);
+      if (f.onEnd) f.onEnd();
+    }
+  }
+}
+
+/** kind: dot | heart | spark (twinkling star) | leaf (tumbling) | puff (dust) */
+const PARTICLE_GRAVITY = { dot: 1500, heart: 300, spark: 250, leaf: 220, puff: -40 };
+
+function burst(x, y, n, color, power, kind = "dot") {
+  if (reducedMotion.matches) return;
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, Math.PI * 2), s = rand(60, 380) * (0.4 + power);
+    const life = kind === "leaf" ? rand(0.9, 1.5) : rand(0.4, 0.9);
+    particles.push({
+      x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - (kind === "heart" ? 160 : kind === "leaf" ? 220 : 60),
+      life, max: life, color, kind,
+      size: kind === "heart" ? rand(5, 8) : kind === "spark" ? rand(4, 7) : kind === "leaf" ? rand(5, 8) : rand(2, 5),
+      rot: rand(0, Math.PI * 2), spin: rand(-8, 8),
+    });
+  }
+  if (particles.length > 900) particles.splice(0, particles.length - 900);
+}
+
+/** Soft dust puffs that roll outward along the ground. */
+function dust(x, y, n, power) {
+  if (reducedMotion.matches) return;
+  for (let i = 0; i < n; i++) {
+    const dir = i % 2 ? 1 : -1, life = rand(0.35, 0.6);
+    particles.push({
+      x: x + rand(-8, 8), y: y + rand(-3, 3),
+      vx: dir * rand(40, 140) * (0.5 + power), vy: rand(-40, -10),
+      life, max: life, color: "#e8dcb8", kind: "puff",
+      size: rand(5, 9) * (0.7 + power * 0.6), rot: 0, spin: 0,
+    });
+  }
+}
+
+function stepParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.vy += PARTICLE_GRAVITY[p.kind] * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    const drag = p.kind === "puff" ? 0.9 : p.kind === "leaf" ? 0.96 : 0.98;
+    p.vx *= drag;
+    if (p.kind === "leaf") { p.vy = Math.min(p.vy, 90); p.vx += Math.sin(p.life * 6) * 8; }
+    p.rot += p.spin * dt;
+    p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function drawParticle(g, p) {
+  const life = clamp(p.life / p.max, 0, 1);
+  g.fillStyle = p.color;
+  if (p.kind === "heart") {
+    g.globalAlpha = life;
+    drawHeart(g, p.x, p.y, p.size);
+  } else if (p.kind === "puff") {
+    g.globalAlpha = life * 0.28;
+    g.beginPath();
+    g.ellipse(p.x, p.y, p.size * (1.8 - life * 0.6), p.size * (0.88 - life * 0.22), 0, 0, Math.PI * 2);
+    g.fill();
+  } else if (p.kind === "spark") {
+    g.globalAlpha = life;
+    const s = p.size * (0.6 + 0.4 * Math.sin(life * 12) ** 2);
+    g.save(); g.translate(p.x, p.y); g.rotate(p.rot * 0.3);
+    g.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const r = i % 2 ? s * 0.28 : s, a = i * Math.PI / 4;
+      g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    g.closePath(); g.fill(); g.restore();
+  } else if (p.kind === "leaf") {
+    g.globalAlpha = Math.min(1, life * 2);
+    drawLeaf(g, p.x, p.y, p.size * 2, p.rot, p.color);
+  } else {
+    g.globalAlpha = life;
+    g.beginPath(); g.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2); g.fill();
+  }
+}
+
+function addFlash(text, color) { flashText = { text, color }; flashTime = 1.1; }
+
+let audioCtx = null;
+function audio() {
+  if (muted) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq, dur, gain, type = "sine", slideTo = null, delay = 0) {
+  const ac = audio(); if (!ac) return;
+  const t0 = ac.currentTime + delay;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(ac.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function chime() {
+  tone(523, 0.12, 0.10, "triangle", null, 0);
+  tone(659, 0.12, 0.10, "triangle", null, 0.08);
+  tone(784, 0.22, 0.12, "triangle", null, 0.16);
+}
+function boom(gain = 0.3) {
+  const ac = audio(); if (!ac) return;
+  const len = Math.floor(ac.sampleRate * 0.35);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
+  const src = ac.createBufferSource(); src.buffer = buf;
+  const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 600;
+  const g = ac.createGain(); g.gain.value = gain;
+  src.connect(f).connect(g).connect(ac.destination);
+  src.start();
+}
+
+const $ = id => document.getElementById(id);
+let hudLast = "";
+function updateHUD() {
+  // called every frame; only touches the DOM when something changed
+  const spd = (fallSpeed() / TUNE.FALL_SPEED).toFixed(1);
+  const sig = [score, level, chain, spd, paused, muted, phase].join("|");
+  if (sig === hudLast) return;
+  hudLast = sig;
+  $("score").textContent = score.toLocaleString();
+  $("level").textContent = level;
+  $("speed").textContent = spd + "×";
+  const c = $("combo");
+  c.textContent = "×" + Math.max(1, chain);
+  c.classList.toggle("idle", chain <= 1);
+  $("pause-label").textContent = paused ? "Resume" : "Pause";
+  $("pause-button").classList.toggle("is-active", paused);
+  $("pause-button").disabled = phase === "over";
+  $("sound-label").textContent = muted ? "Sound off" : "Sound on";
+  $("sound-button").setAttribute("aria-pressed", muted);
+}
+
+/* ============================================================================
+   12. RENDERING
+   ========================================================================== */
+
+const canvas = $("board"), ctx = canvas.getContext("2d");
+const VIEW_W = BOARD_W + PAD * 2, VIEW_H = BOARD_H + PAD * 2;
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+/**
+ * The stage sets the display size. Keep the canvas backing store sharp while
+ * continuing to draw and simulate in fixed board units.
+ */
+let VIEW_S = 1;
+function fitCanvas() {
+  VIEW_S = canvas.getBoundingClientRect().width / VIEW_W;
+  canvas.width  = Math.round(VIEW_W * VIEW_S * DPR);
+  canvas.height = Math.round(VIEW_H * VIEW_S * DPR);
+  ctx.setTransform(canvas.width / VIEW_W, 0, 0, canvas.height / VIEW_H, 0, 0);
+  ctx.imageSmoothingQuality = "high";
+  backdrop = makeBackdrop();
+  mist = makeMist();
+}
+
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+function drawLeaf(g, x, y, len, ang, color) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(ang);
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.quadraticCurveTo(len * 0.5, -len * 0.34, len, 0);
+  g.quadraticCurveTo(len * 0.5,  len * 0.34, 0, 0);
+  g.fillStyle = color;
+  g.fill();
+  g.strokeStyle = "rgba(0,0,0,.18)";
+  g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(len * 0.85, 0); g.stroke();
+  g.restore();
+}
+
+function drawFern(g, x, y, len, ang, color) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(ang);
+  g.strokeStyle = color; g.fillStyle = color;
+  g.lineWidth = 2;
+  g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(len * 0.5, -len * 0.12, len, len * 0.1); g.stroke();
+  for (let i = 1; i < 9; i++) {
+    const t = i / 9, px = len * t, py = -len * 0.12 * 4 * t * (1 - t) * 0.5 + len * 0.1 * t * t;
+    const s = (1 - t) * len * 0.22 + 3;
+    for (const side of [-1, 1]) {
+      g.beginPath();
+      g.ellipse(px, py + side * s * 0.45, s * 0.5, s * 0.18, side * 0.9, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  g.restore();
+}
+
+/** A bamboo pole from (x,y), `len` long, `th` thick, vertical or horizontal. */
+function drawBamboo(g, x, y, len, th, vertical, sr) {
+  g.save();
+  g.translate(x, y);
+  if (!vertical) { g.rotate(-Math.PI / 2); g.translate(-th, 0); }
+  // across-the-pole gradient gives it a round, glossy look
+  const grd = g.createLinearGradient(0, 0, th, 0);
+  grd.addColorStop(0, "#243f2c");
+  grd.addColorStop(0.24, "#687445");
+  grd.addColorStop(0.43, "#8c8b53");
+  grd.addColorStop(0.68, "#626a3e");
+  grd.addColorStop(1, "#33472c");
+  g.fillStyle = grd;
+  roundRect(g, 0, 0, th, len, th * 0.45);
+  g.fill();
+  g.strokeStyle = "rgba(20,40,10,.55)"; g.lineWidth = 1.5; g.stroke();
+  // nodes
+  let p = 30 + sr() * 30;
+  while (p < len - 12) {
+    g.fillStyle = "rgba(40,70,20,.75)";
+    g.fillRect(0.5, p - 1.5, th - 1, 3);
+    g.fillStyle = "#e6d68965";
+    g.fillRect(1.5, p + 1.5, th - 3, 1.2);
+    p += 56 + sr() * 30;
+  }
+  // a soft shine stripe
+  g.fillStyle = "#fff2bd2b";
+  g.fillRect(th * 0.3, 4, th * 0.08, len - 8);
+  g.restore();
+}
+
+/** The static jungle behind the well and its bamboo frame, painted once. */
+let backdrop = null, mist = null;
+const forestArt = new Image();
+forestArt.addEventListener("load", () => { if (backdrop) backdrop = makeBackdrop(); });
+forestArt.src = "rainforest.webp";
+
+function makeBackdrop() {
+  const c = document.createElement("canvas");
+  c.width = canvas.width; c.height = canvas.height;
+  const g = c.getContext("2d");
+  g.scale(c.width / VIEW_W, c.height / VIEW_H);
+  let seed = 7;
+  const sr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  // frame backing
+  g.fillStyle = "#0b1d13";
+  roundRect(g, 0, 0, VIEW_W, VIEW_H, 16);
+  g.fill();
+
+  g.save();
+  roundRect(g, LEFT, TOP, BOARD_W, BOARD_H, 6);
+  g.clip();
+
+  // The background painting is cropped to the portrait well and darkened
+  // so the grid, ghost and animals stay legible as the stack grows.
+  const sky = g.createLinearGradient(0, TOP, 0, BOTTOM);
+  sky.addColorStop(0, "#153833");
+  sky.addColorStop(0.46, "#1d4a3e");
+  sky.addColorStop(1, "#183225");
+  g.fillStyle = sky;
+  g.fillRect(LEFT, TOP, BOARD_W, BOARD_H);
+
+  if (forestArt.naturalWidth) {
+    const cropW = forestArt.naturalHeight * BOARD_W / BOARD_H;
+    const cropX = (forestArt.naturalWidth - cropW) * 0.45;
+    g.globalAlpha = 0.78;
+    g.drawImage(forestArt, cropX, 0, cropW, forestArt.naturalHeight,
+                LEFT, TOP, BOARD_W, BOARD_H);
+    g.globalAlpha = 1;
+  }
+
+  const shade = g.createLinearGradient(0, TOP, 0, BOTTOM);
+  shade.addColorStop(0, "#071e1980");
+  shade.addColorStop(0.43, "#0c2d2590");
+  shade.addColorStop(1, "#09251cf2");
+  g.fillStyle = shade;
+  g.fillRect(LEFT, TOP, BOARD_W, BOARD_H);
+
+  // Fronds reach in from the walls and forest floor.
+  for (let i = 0; i < 10; i++) {
+    const fromLeft = i % 2 === 0;
+    const x = fromLeft ? LEFT : RIGHT;
+    const y = TOP + (i + 0.35 + sr() * 0.45) / 10 * BOARD_H;
+    const turn = -0.9 + sr() * 0.8;
+    const a = fromLeft ? turn : -Math.PI - turn;
+    drawLeaf(g, x, y, 24 + sr() * 26, a, i % 3 ? "#142f28bf" : "#21473abf");
+  }
+  for (let i = 0; i < 8; i++) {
+    const x = LEFT + i / 7 * BOARD_W + (sr() - 0.5) * 18;
+    drawFern(g, x, BOTTOM + 10, 35 + sr() * 37, -Math.PI / 2 + (sr() - 0.5) * 1.9,
+             i % 2 ? "#285442ba" : "#3b654ab0");
+  }
+
+  // faint grid so placement stays readable
+  g.strokeStyle = "#dbefc718";
+  g.lineWidth = 1;
+  g.beginPath();
+  for (let c2 = 1; c2 < COLS; c2++) { g.moveTo(LEFT + c2 * CELL, TOP); g.lineTo(LEFT + c2 * CELL, BOTTOM); }
+  for (let r = 1; r < ROWS; r++) { g.moveTo(LEFT, TOP + r * CELL); g.lineTo(RIGHT, TOP + r * CELL); }
+  g.stroke();
+
+  // A clear floor edge anchors the last row.
+  g.fillStyle = "#111d13";
+  g.fillRect(LEFT, BOTTOM - 5, BOARD_W, 5);
+  for (let x = LEFT; x < RIGHT; x += 4) {
+    const h = 6 + sr() * 11;
+    g.strokeStyle = sr() < 0.5 ? "rgba(110,190,90,.7)" : "rgba(70,150,70,.7)";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(x, BOTTOM);
+    g.quadraticCurveTo(x + 2, BOTTOM - h * 0.6, x + (sr() - 0.5) * 7, BOTTOM - h);
+    g.stroke();
+  }
+
+  // a vignette pulls the eye to the middle
+  const vig = g.createRadialGradient(LEFT + BOARD_W / 2, TOP + BOARD_H * 0.55, BOARD_W * 0.3,
+                                     LEFT + BOARD_W / 2, TOP + BOARD_H * 0.55, BOARD_H * 0.75);
+  vig.addColorStop(0, "rgba(0,0,0,0)");
+  vig.addColorStop(1, "rgba(0,10,6,.45)");
+  g.fillStyle = vig;
+  g.fillRect(LEFT, TOP, BOARD_W, BOARD_H);
+  g.restore();
+
+  // ---- bamboo frame ---------------------------------------------------
+  const th = PAD - 4;
+  drawBamboo(g, 2, 4, VIEW_H - 8, th, true, sr);
+  drawBamboo(g, VIEW_W - th - 2, 4, VIEW_H - 8, th, true, sr);
+  drawBamboo(g, 6, VIEW_H - th - 2, VIEW_W - 12, th, false, sr);
+  drawBamboo(g, 6, 2, VIEW_W - 12, th, false, sr);
+  // rope lashings at the corners
+  g.strokeStyle = "#c4a276"; g.lineWidth = 2.1;
+  for (const [cx, cy] of [[PAD / 2, PAD / 2], [VIEW_W - PAD / 2, PAD / 2], [PAD / 2, VIEW_H - PAD / 2], [VIEW_W - PAD / 2, VIEW_H - PAD / 2]]) {
+    for (let i = -1; i <= 1; i++) {
+      g.beginPath(); g.moveTo(cx - 8, cy + i * 3.5 - 6); g.lineTo(cx + 8, cy + i * 3.5 + 6); g.stroke();
+    }
+  }
+  // little leaves sprouting off the poles
+  for (let i = 0; i < 6; i++) {
+    const y = 60 + sr() * (VIEW_H - 120);
+    drawLeaf(g, 12, y, 16 + sr() * 8, -0.5 - sr() * 0.6, "#738e51");
+    drawLeaf(g, VIEW_W - 12, 60 + sr() * (VIEW_H - 120), 16 + sr() * 8, Math.PI + 0.5 + sr() * 0.6, "#61844f");
+  }
+  roundRect(g, LEFT - 1, TOP - 1, BOARD_W + 2, BOARD_H + 2, 7);
+  g.strokeStyle = "#ddd09368"; g.lineWidth = 1;
+  g.stroke();
+  return c;
+}
+
+/** A tileable strip of soft mist, drifted across the well at render time. */
+function makeMist() {
+  const W = BOARD_W * 2, H = 140, k = VIEW_S * DPR * 0.5;
+  const c = document.createElement("canvas");
+  c.width = Math.round(W * k); c.height = Math.round(H * k);
+  const g = c.getContext("2d");
+  g.scale(k, k);
+  let seed = 3;
+  const sr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 16; i++) {
+    const x = sr() * W, y = 40 + sr() * 60, r = 40 + sr() * 50;
+    for (const ox of [-W, 0, W]) {           // wrap so the strip tiles seamlessly
+      const rg = g.createRadialGradient(x + ox, y, 0, x + ox, y, r);
+      rg.addColorStop(0, "rgba(220,245,230,.10)");
+      rg.addColorStop(1, "rgba(220,245,230,0)");
+      g.fillStyle = rg;
+      g.fillRect(x + ox - r, y - r, r * 2, r * 2);
+    }
+  }
+  return { img: c, w: W, h: H };
+}
+
+function drawHeart(g, x, y, s) {
+  g.beginPath();
+  g.moveTo(x, y + s * 0.35);
+  g.bezierCurveTo(x - s, y - s * 0.4, x - s * 0.4, y - s, x, y - s * 0.35);
+  g.bezierCurveTo(x + s * 0.4, y - s, x + s, y - s * 0.4, x, y + s * 0.35);
+  g.fill();
+}
+
+const SHADOW_DX = 3, SHADOW_DY = 6;
+
+function drawAnimal(a, layer) {
+  ctx.save();
+  if (layer === "shadow") ctx.translate(SHADOW_DX, SHADOW_DY);
+  ctx.translate(cellX(a.cc), cellY(a.rr));
+  ctx.rotate(a.k * Math.PI / 2);
+  // idle breathing + the squash from landing or eating
+  const br = Math.sin(clock * 2.3 + a.id * 1.9) * 0.012;
+  ctx.scale(1 + a.bump * 0.1 - br * 0.5, 1 - a.bump * 0.1 + br);
+  drawSprite(ctx, a.sp, 1, layer || (isBlinking(a.id) ? "blink" : "img"));
+  ctx.restore();
+}
+
+/** Draw every animal riding on a body (also used for its shadow). */
+function drawBody(b, layer) {
+  ctx.save();
+  if (layer === "shadow") ctx.translate(SHADOW_DX, SHADOW_DY + 4);
+  ctx.translate(b.x, b.y);
+  ctx.rotate(b.angle);
+  if (b.squash > 0.01) ctx.scale(1 + b.squash, 1 - b.squash);
+  b.parts.forEach((p, i) => {
+    ctx.save();
+    ctx.translate(p.px * CELL, p.py * CELL);
+    ctx.rotate(p.k * Math.PI / 2);
+    drawSprite(ctx, p.sp, 1, layer || (isBlinking(b.seed + i * 3.1) ? "blink" : "img"));
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+/**
+ * Where the player's animal will land if it drops straight down at its
+ * target rotation. Physics may still tumble it, but this is right whenever
+ * the piece falls cleanly, which is nearly always.
+ */
+function ghostOf(b) {
+  const k = Math.round(b.targetAngle / (Math.PI / 2));
+  const rot = b.cells.map(c => rotQ(c.ox, c.oy, k));
+  const gx0 = (b.x + rot[0][0] * CELL - LEFT) / CELL - 0.5;
+  const gy0 = (b.y + rot[0][1] * CELL - TOP) / CELL - 0.5;
+  const rel = rot.map(([x, y]) => [Math.round(x - rot[0][0]), Math.round(y - rot[0][1])]);
+  let minDC = Infinity, maxDC = -Infinity;
+  for (const [dc] of rel) { minDC = Math.min(minDC, dc); maxDC = Math.max(maxDC, dc); }
+  const col0 = clamp(Math.round(gx0), -minDC, COLS - 1 - maxDC);
+  const fits = r0 => rel.every(([dc, dr]) => {
+    const r = r0 + dr;
+    return r < ROWS && (r < 0 || grid[r][col0 + dc] === 0);
+  });
+  let row0 = Math.round(gy0);
+  if (!fits(row0)) return null;
+  while (fits(row0 + 1)) row0++;
+  return {
+    x: LEFT + (col0 + 0.5 - rot[0][0]) * CELL,
+    y: TOP + (row0 + 0.5 - rot[0][1]) * CELL,
+    angle: k * Math.PI / 2,
+    cells: rel.map(([dc, dr]) => [col0 + dc, row0 + dr]),
+  };
+}
+
+function drawGhost(b) {
+  const gh = ghostOf(b);
+  if (!gh || gh.y - b.y < CELL * 0.75) return;      // nearly landed — the real thing says enough
+  ctx.save();
+  const colEnds = new Map();
+  for (const [c, r] of gh.cells) {
+    if (r < 0) continue;
+    colEnds.set(c, Math.min(r, colEnds.get(c) ?? r));
+    roundRect(ctx, LEFT + c * CELL + 2, TOP + r * CELL + 2, CELL - 4, CELL - 4, 5);
+    ctx.fillStyle = "#f6d79920";
+    ctx.fill();
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "#ffe3acb0";
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#f8dea00c";
+  for (const [c, r] of colEnds) {
+    const y = Math.max(TOP, b.y + CELL / 2);
+    ctx.fillRect(LEFT + c * CELL + 2, y, CELL - 4, Math.max(0, TOP + r * CELL - y));
+  }
+  ctx.globalAlpha = reducedMotion.matches ? 0.24 : 0.22 + 0.04 * Math.sin(clock * 5);
+  ctx.translate(gh.x, gh.y);
+  ctx.rotate(gh.angle);
+  for (const p of b.parts) {
+    ctx.save();
+    ctx.translate(p.px * CELL, p.py * CELL);
+    ctx.rotate(p.k * Math.PI / 2);
+    drawSprite(ctx, p.sp, 1, "ghost");
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/** The "!" speech bubble over an animal that's fleeing. */
+function drawAlert(b) {
+  const a = clamp(b.alert / 0.25, 0, 1);
+  const pop = 1 + 0.3 * Math.max(0, (b.alert - 0.7) / 0.2);
+  let top = Infinity;
+  const cs = Math.cos(b.angle), sn = Math.sin(b.angle);
+  for (const c of b.cells) top = Math.min(top, b.y + (c.ox * sn + c.oy * cs) * CELL);
+  const x = b.x, y = top - CELL * 0.95;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.translate(x, y);
+  ctx.scale(pop, pop);
+  ctx.fillStyle = "#fffdf4"; ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 11, 12, 0, 0, Math.PI * 2);
+  ctx.moveTo(-4, 10); ctx.lineTo(-2, 18); ctx.lineTo(4, 10);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#e2384d";
+  ctx.font = "700 17px Fredoka, ui-rounded, system-ui, sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("!", 0, 1);
+  ctx.restore();
+}
+
+function drawPips(a) {
+  const s = SPECIES[a.sp];
+  if (!s.eats || !a.fed) return;
+  const [mx, my] = mouthOf(a);
+  const y = my - CELL * 0.95;
+  for (let i = 0; i < s.full; i++) {
+    const x = mx + (i - (s.full - 1) / 2) * 11;
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = i < a.fed ? "#ffd23f" : "rgba(255,255,255,.3)";
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+}
+
+const ACCENT_RINGS = {
+  land: [32, 6], stomp: [85, 17], meal: [24, 21], flee: [25, 7], "home-light": [38, 16],
+};
+
+function drawAccents() {
+  const still = reducedMotion.matches;
+  for (const f of fx) {
+    const ring = ACCENT_RINGS[f.type];
+    if (!ring && f.type !== "sweep") continue;
+    const e = clamp(f.t / f.dur, 0, 1);
+    const expand = still ? 0.75 : 1 - (1 - e) ** 3;
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.globalAlpha = (1 - e) * (still ? 0.54 : 0.9);
+    if (f.type === "sweep") {
+      const half = 10 + (BOARD_W / 2 - 10) * (still ? 1 : expand);
+      const glow = ctx.createLinearGradient(0, -CELL / 2, 0, CELL / 2);
+      glow.addColorStop(0, "#d9a04f04");
+      glow.addColorStop(0.49, "#ffd78896");
+      glow.addColorStop(0.51, "#fff0b0b0");
+      glow.addColorStop(1, "#d9a04f04");
+      ctx.fillStyle = glow;
+      ctx.fillRect(-half, -CELL / 2, half * 2, CELL);
+      ctx.fillStyle = f.color;
+      ctx.fillRect(-half, -1, half * 2, 2);
+    } else {
+      const [rx, ry] = ring;
+      ctx.strokeStyle = f.color;
+      ctx.lineWidth = 2.2 - e;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx * (0.22 + expand), ry * (0.34 + expand), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      if (f.type === "stomp" || f.type === "meal") {
+        ctx.globalAlpha *= 0.52;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx * (0.13 + expand * 0.67), ry * (0.15 + expand * 0.67), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+}
+
+function drawDropTrail(b) {
+  if (!b?.dropped || b.touched || b.vy < 450 || reducedMotion.matches) return;
+  const length = clamp(b.vy * 0.039, 16, 77);
+  const cs = Math.cos(b.angle), sn = Math.sin(b.angle);
+  for (const c of b.cells) {
+    const x = b.x + (c.ox * cs - c.oy * sn) * CELL;
+    const y = b.y + (c.ox * sn + c.oy * cs) * CELL - CELL * .25;
+    const light = ctx.createLinearGradient(0, y - length, 0, y);
+    light.addColorStop(0, "#f6cb7a00");
+    light.addColorStop(1, "#f6cb7a90");
+    ctx.fillStyle = light;
+    ctx.fillRect(x - 1.5, y - length, 3, length);
+    ctx.fillRect(x + 5, y - length * 0.72, 1, length * 0.72);
+  }
+}
+
+function drawFxSprites() {
+  for (const f of fx) {
+    if (!f.sp) continue;
+    const e = clamp(f.t / f.dur, 0, 1);
+    ctx.save();
+    if (f.type === "gulp") {
+      const ee = e * e;
+      const x = f.x + (f.tx - f.x) * ee, y = f.y + (f.ty - f.y) * ee;
+      if (!reducedMotion.matches) {
+        ctx.globalAlpha = Math.sin(e * Math.PI) * 0.62;
+        ctx.lineCap = "round";
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#ffe0a0";
+        ctx.setLineDash([2, 5]);
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(f.tx, f.ty); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      ctx.translate(x, y);
+      ctx.rotate(f.k * Math.PI / 2 + ee * 2.2 * f.spin);
+      const s = 1 - 0.88 * ee;
+      ctx.scale(s, s);
+    } else if (f.type === "home") {
+      ctx.globalAlpha = 1 - e * e;
+      ctx.translate(f.x + Math.sin(e * 14) * 5 * e, f.y - 90 * e * e);
+      ctx.rotate(f.k * Math.PI / 2);
+      const s = 1 + 0.12 * Math.sin(Math.min(e * 3, 1) * Math.PI);
+      ctx.scale(s, s);
+    } else if (f.type === "run") {
+      ctx.globalAlpha = 1 - Math.max(0, (e - 0.6) / 0.4);
+      ctx.translate(f.x + f.dir * 380 * e * e, f.y - Math.abs(Math.sin(e * 16)) * 8 * (f.t > 0 ? 1 : 0));
+      ctx.rotate(f.k * Math.PI / 2);
+    }
+    drawSprite(ctx, f.sp);
+    ctx.restore();
+  }
+}
+
+function drawFxText() {
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (const f of fx) {
+    if (f.type !== "text" || f.t < 0) continue;
+    const e = clamp(f.t / f.dur, 0, 1);
+    ctx.globalAlpha = 1 - e * e;
+    ctx.font = "700 15px Fredoka, ui-rounded, system-ui, sans-serif";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(20,12,6,.8)";
+    const y = Math.max(TOP + 9, f.y - (reducedMotion.matches ? 0 : 26 * e));
+    const x = clamp(f.x, LEFT + 40, RIGHT - 40);
+    ctx.strokeText(f.text, x, y);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, x, y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function render() {
+  ctx.clearRect(0, 0, VIEW_W, VIEW_H);
+
+  const motion = !reducedMotion.matches;
+  const ambient = motion ? clock : 0;
+  ctx.save();
+  const nudge = Math.min(6, shake * 0.46);
+  if (motion && nudge > 0.2) {
+    ctx.translate(Math.sin(clock * 120) * nudge, Math.cos(clock * 165) * nudge * 0.6);
+  }
+
+  ctx.drawImage(backdrop, 0, 0, VIEW_W, VIEW_H);
+
+  // Everything that moves is clipped to the well, so animals spawning above
+  // the board stay hidden until they drop in.
+  ctx.save();
+  roundRect(ctx, LEFT, TOP, BOARD_W, BOARD_H, 8);
+  ctx.clip();
+
+  // drifting mist: two bands, sliding opposite ways
+  if (mist) {
+    for (const [y, speed, alpha] of [[BOTTOM - 150, 9, 1], [TOP + BOARD_H * 0.38, -6, 0.7]]) {
+      const off = ((ambient * speed) % mist.w + mist.w) % mist.w;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(mist.img, LEFT - off, y, mist.w, mist.h);
+      ctx.drawImage(mist.img, LEFT - off + mist.w, y, mist.w, mist.h);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // fireflies, glowing additively
+  ctx.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 14; i++) {
+    const fx_ = LEFT + (0.5 + 0.46 * Math.sin(ambient * (0.13 + i * 0.011) + i * 2.1)) * BOARD_W;
+    const fy_ = TOP + (0.5 + 0.46 * Math.sin(ambient * (0.11 + i * 0.007) + i * 1.3)) * BOARD_H;
+    const a = Math.max(0, Math.sin(ambient * (1.3 + i * 0.13) + i * 4));
+    if (a < 0.05) continue;
+    const glow = ctx.createRadialGradient(fx_, fy_, 0, fx_, fy_, 9);
+    glow.addColorStop(0, `rgba(255,240,150,${0.85 * a})`);
+    glow.addColorStop(0.3, `rgba(220,255,120,${0.3 * a})`);
+    glow.addColorStop(1, "rgba(220,255,120,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(fx_ - 9, fy_ - 9, 18, 18);
+  }
+  ctx.globalCompositeOperation = "source-over";
+
+  // danger: the stack is near the top
+  let topRow = ROWS;
+  for (const a of animals.values()) for (const [r] of a.cells) topRow = Math.min(topRow, r);
+  if (topRow < 5 && phase !== "over") {
+    const d = (5 - topRow) / 5 * (0.65 + 0.25 * Math.sin(ambient * 5));
+    const warn = ctx.createLinearGradient(0, TOP, 0, TOP + CELL * 5);
+    warn.addColorStop(0, `rgba(255,80,60,${0.32 * d})`);
+    warn.addColorStop(1, "rgba(255,80,60,0)");
+    ctx.fillStyle = warn;
+    ctx.fillRect(LEFT, TOP, BOARD_W, CELL * 5);
+  }
+
+  if (player && phase === "playing" && !player.touched) drawGhost(player);
+  drawDropTrail(player);
+
+  // soft shadows first, then the animals — top of the stack first so lower
+  // ones overlap them
+  const settled = [...animals.values()].sort((a, b) => a.rr - b.rr);
+  ctx.globalAlpha = 0.42;
+  for (const a of settled) drawAnimal(a, "shadow");
+  for (const b of bodies) drawBody(b, "shadow");
+  ctx.globalAlpha = 1;
+  for (const a of settled) drawAnimal(a);
+  for (const a of settled) drawPips(a);
+  for (const b of bodies) drawBody(b);
+
+  drawFxSprites();
+  drawAccents();
+
+  for (const p of particles) drawParticle(ctx, p);
+  ctx.globalAlpha = 1;
+
+  for (const b of bodies) if (b.alert > 0) drawAlert(b);
+
+  ctx.restore();          // end well clip
+
+  drawFxText();
+  if (debug) drawDebug();
+
+  ctx.restore();          // end screen shake
+
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (flashText && flashTime > 0) {
+    const y = TOP + CELL * 2.5 - (motion ? (1.1 - flashTime) * 12 : 0);
+    ctx.globalAlpha = Math.min(1, flashTime * 3);
+    ctx.font = "700 22px Fredoka, ui-rounded, system-ui, sans-serif";
+    const w = ctx.measureText(flashText.text).width + 40;
+    roundRect(ctx, VIEW_W / 2 - w / 2, y - 19, w, 38, 10);
+    ctx.fillStyle = "#0b2018ed";
+    ctx.fill();
+    ctx.strokeStyle = flashText.color;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = flashText.color;
+    ctx.fillText(flashText.text, VIEW_W / 2, y + 1);
+    ctx.globalAlpha = 1;
+  }
+
+  if (paused || phase === "over") {
+    roundRect(ctx, LEFT, TOP, BOARD_W, BOARD_H, 8);
+    ctx.fillStyle = "#04140dc4";
+    ctx.fill();
+    roundRect(ctx, VIEW_W / 2 - 130, VIEW_H / 2 - 58, 260, 116, 14);
+    ctx.fillStyle = "#102c23";
+    ctx.fill();
+    ctx.strokeStyle = "#ddd09383";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = "#fdf3dc";
+    ctx.font = "700 32px Fredoka, ui-rounded, system-ui, sans-serif";
+    ctx.fillText(phase === "over" ? "Jungle full!" : "Paused",
+                 LEFT + BOARD_W / 2, TOP + BOARD_H / 2 - 18);
+    ctx.font = "500 15px Fredoka, ui-rounded, system-ui, sans-serif";
+    ctx.fillStyle = "#9db89f";
+    ctx.fillText(phase === "over" ? `Score ${score.toLocaleString()} · Press R to restart` : "Press P to resume",
+                 LEFT + BOARD_W / 2, TOP + BOARD_H / 2 + 18);
+  }
+}
+
+function drawDebug() {
+  ctx.lineWidth = 1;
+  for (const b of bodies) {
+    const cs = Math.cos(b.angle), sn = Math.sin(b.angle);
+    ctx.strokeStyle = "rgba(90,209,255,.7)";
+    for (const c of b.cells) {
+      const wx = b.x + (c.ox * cs - c.oy * sn) * CELL;
+      const wy = b.y + (c.ox * sn + c.oy * cs) * CELL;
+      ctx.strokeRect(wx - CELL/2, wy - CELL/2, CELL, CELL);
+    }
+    ctx.strokeStyle = "#ff6b9d";
+    ctx.beginPath();
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x + b.vx * 0.06, b.y + b.vy * 0.06);
+    ctx.stroke();
+    ctx.fillStyle = "#ffe66d";
+    ctx.fillRect(b.x - 2, b.y - 2, 4, 4);
+  }
+
+  // support: green = resting on the floor (via others), red = about to fall
+  const sup = supportedSet();
+  for (const a of animals.values()) {
+    ctx.fillStyle = sup.has(a.id) ? "rgba(94,224,138,.7)" : "rgba(255,68,68,.85)";
+    for (const [r, c] of a.cells) ctx.fillRect(cellX(c) - 3, cellY(r) - 3, 6, 6);
+  }
+
+  ctx.fillStyle = "#5ad1ff";
+  ctx.font = "11px ui-monospace, monospace";
+  ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillText(`fps ${fps.toFixed(0)}  bodies ${bodies.length}  animals ${animals.size}  fx ${fx.length}  ${phase}`,
+               LEFT + 4, TOP + 4);
+}
+
+/* ---- panel ---------------------------------------------------------------- */
+
+function drawPreview(canvasEl, sp) {
+  const g = canvasEl.getContext("2d");
+  const w = canvasEl.clientWidth, h = canvasEl.clientHeight;
+  canvasEl.width = w * DPR; canvasEl.height = h * DPR;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.clearRect(0, 0, w, h);
+  if (!sp) return;
+  const s = SPRITES[sp];
+  const scale = Math.min((w - 4) / s.pw, (h - 6) / s.ph, 0.96);
+  g.save();
+  g.translate(w / 2, h / 2);
+  drawSprite(g, sp, scale);
+  g.restore();
+}
+function drawPreviews() {
+  drawPreview($("next"), nextSp);
+  drawPreview($("hold"), holdSp);
+  $("next-name").textContent = nextSp ? SPECIES[nextSp].name : "";
+  $("hold-name").textContent = holdSp ? SPECIES[holdSp].name : "";
+}
+
+function buildLegend() {
+  const el = $("chain-list");
+  el.innerHTML = "";
+  const icon = k => `<span class="species-icon"><img src="${SPRITES[k].url}" alt="">${SPECIES[k].name}</span>`;
+  const preds = SPECIES_KEYS.filter(k => SPECIES[k].eats)
+    .sort((a, b) => SPECIES[b].tier - SPECIES[a].tier);
+  for (const k of preds) {
+    const s = SPECIES[k];
+    const row = document.createElement("div");
+    row.className = "fc-row";
+    row.innerHTML = icon(k) + `<span class="arrow" aria-label="eats" title="eats">›</span>` +
+      `<span class="fc-prey">${s.eats.map(icon).join("")}</span>` +
+      `<span class="pips" aria-label="${s.full} meals until full" title="${s.full} meals until full">${"●".repeat(s.full)}</span>`;
+    el.appendChild(row);
+  }
+}
+
+/* ============================================================================
+   13. MAIN LOOP
+   ========================================================================== */
+
+let last = performance.now(), acc = 0;
+
+function frame(now) {
+  const raw = (now - last) / 1000;
+  last = now;
+  const dt = Math.min(raw, 0.1);
+
+  fpsAcc += raw; fpsCount++;
+  if (fpsAcc > 0.25) { fps = fpsCount / fpsAcc; fpsAcc = 0; fpsCount = 0; }
+
+  if (!paused) {
+    clock += dt;
+    if (phase !== "over") {
+      acc += dt;
+      let steps = 0;
+      while (acc >= TUNE.FIXED_DT && steps < TUNE.MAX_SUBSTEPS) {
+        acc -= TUNE.FIXED_DT;
+        steps++;
+        // Snapshot: an impact can liberate new bodies mid-step, and those should
+        // wait for the next substep rather than being stepped twice.
+        const active = bodies.slice();
+        for (const b of active) if (!b.dead) stepBody(b, TUNE.FIXED_DT);
+        for (let i = bodies.length - 1; i >= 0; i--) if (bodies[i].dead) bodies.splice(i, 1);
+      }
+      if (steps >= TUNE.MAX_SUBSTEPS) acc = 0;
+    }
+
+    stepFx(dt);
+    // The board only resolves once everything is still and every gulp has
+    // finished — that's what makes the cascade sequential and readable.
+    if (phase !== "over" && bodies.length === 0 && boardDirty && !fxBlocking()) {
+      boardDirty = false;
+      resolveBoard();
+    }
+
+    stepParticles(dt);
+    for (const a of animals.values()) a.bump *= 0.86;
+    shake *= 0.86;
+    if (flashTime > 0) flashTime -= dt;
+  }
+  updateHUD();
+
+  render();
+  requestAnimationFrame(frame);
+}
+
+/* ============================================================================
+   14. INPUT WIRING
+   ========================================================================== */
+
+const KEYMAP = {
+  ArrowLeft:"left", ArrowRight:"right", ArrowDown:"softdrop",
+  KeyA:"left", KeyD:"right", KeyS:"softdrop",
+};
+const ACTIONS = {
+  ArrowUp:   () => rotate(1),
+  KeyX:      () => rotate(1),
+  KeyZ:      () => rotate(-1),
+  Space:     hardDrop,
+  KeyC:      doHold,
+  KeyP:      () => { if (phase !== "over") paused = !paused; },
+  KeyR:      reset,
+  KeyM:      () => { muted = !muted; },
+  Backquote: () => { debug = !debug; },
+};
+
+window.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;   // leave browser shortcuts alone
+  if (e.code === "Space" && e.target instanceof HTMLButtonElement) return;
+  if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); return; }
+  const act = ACTIONS[e.code];
+  if (!act) return;
+  e.preventDefault();
+  if (!e.repeat) act();                             // holding a key must not machine-gun it
+});
+window.addEventListener("keyup", e => {
+  if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = false; e.preventDefault(); }
+});
+window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+for (const button of document.querySelectorAll("[data-action]")) {
+  button.addEventListener("click", e => {
+    if (e.detail) button.blur(); // pointer clicks leave Space available for hard drop
+    ACTIONS[button.dataset.action]();
+    updateHUD();
+  });
+}
+let resizeTimer = 0;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (SPRITES.grass) fitCanvas(); if (nextSp) drawPreviews(); }, 120);
+});
+
+/* ============================================================================
+   15. BOOT
+   ========================================================================== */
+
+loadSprites().then(() => {
+  fitCanvas();
+  buildLegend();
+  reset();
+  last = performance.now();
+  requestAnimationFrame(frame);
+}).catch(err => {
+  console.error(err);
+  document.body.insertAdjacentHTML("beforeend",
+    `<p style="position:fixed;bottom:8px;left:8px;color:#ff7a59">Could not load artwork: ${err.message}</p>`);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumble</title>
+<style>
+  :root {
+    --bg:        #0b0d14;
+    --bg-panel:  #141826;
+    --board:     #0e1119;
+    --line:      #1e2436;
+    --text:      #e6ebf5;
+    --text-dim:  #7c88a8;
+    --accent:    #5ad1ff;
+    --accent-2:  #ff6b9d;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+    overflow: hidden;
+  }
+  #app {
+    height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    gap: 24px;
+    padding: 16px;
+  }
+  #stage { position: relative; }
+  canvas#board {
+    display: block;
+    border-radius: 10px;
+    background: var(--board);
+    box-shadow: 0 20px 60px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.05);
+  }
+  #panel {
+    width: 210px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .card {
+    background: var(--bg-panel);
+    border: 1px solid rgba(255,255,255,.06);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .label {
+    font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--text-dim); margin-bottom: 6px;
+  }
+  .value { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .value.small { font-size: 18px; }
+  #combo { color: var(--accent-2); }
+  #combo.idle { color: var(--text-dim); }
+  .previews { display: flex; gap: 10px; }
+  .preview-slot { flex: 1; }
+  .preview-slot canvas {
+    display: block; width: 100%; height: 62px;
+    background: rgba(0,0,0,.28); border-radius: 6px;
+  }
+  #title {
+    font-size: 22px; letter-spacing: .3em; font-weight: 700;
+    color: var(--accent); text-transform: uppercase;
+  }
+  #subtitle { font-size: 10px; color: var(--text-dim); letter-spacing: .1em; margin-top: 2px; }
+  #keys { font-size: 11px; line-height: 1.85; color: var(--text-dim); }
+  #keys b { color: var(--text); font-weight: 600; }
+  #keys .row { display: flex; justify-content: space-between; gap: 8px; }
+  #legend { font-size: 11px; line-height: 1.8; }
+  #legend .row { display: flex; align-items: center; gap: 8px; }
+  #legend .sw { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+  #legend .desc { color: var(--text-dim); font-size: 10px; }
+  @media (max-width: 720px) {
+    #app { flex-direction: column; gap: 12px; overflow: auto; }
+    #panel { width: 340px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="board"></canvas>
+  </div>
+
+  <div id="panel">
+    <div class="card">
+      <div id="title">Tumble</div>
+      <div id="subtitle">physics tetris</div>
+    </div>
+
+    <div class="card">
+      <div class="label">Score</div>
+      <div class="value" id="score">0</div>
+      <div style="height:10px"></div>
+      <div class="label">Lines / Chain</div>
+      <div class="value small"><span id="lines">0</span> <span style="color:var(--text-dim)">/</span> <span id="combo" class="idle">x1</span></div>
+    </div>
+
+    <div class="card">
+      <div class="label">Next / Hold</div>
+      <div class="previews">
+        <div class="preview-slot"><canvas id="next"></canvas></div>
+        <div class="preview-slot"><canvas id="hold"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">Materials</div>
+      <div id="legend"></div>
+    </div>
+
+    <div class="card">
+      <div class="label">Controls</div>
+      <div id="keys">
+        <div class="row"><span>Move</span><b>&larr; &rarr;</b></div>
+        <div class="row"><span>Rotate</span><b>&uarr; / Z</b></div>
+        <div class="row"><span>Soft drop</span><b>&darr;</b></div>
+        <div class="row"><span>Hard drop</span><b>Space</b></div>
+        <div class="row"><span>Hold</span><b>C</b></div>
+        <div class="row"><span>Pause</span><b>P</b></div>
+        <div class="row"><span>Restart</span><b>R</b></div>
+        <div class="row"><span>Debug / Mute</span><b>D / M</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================================
+   1. TUNING  —  every physics magic number lives here
+   ========================================================================== */
+
+const CELL = 30;
+const COLS = 10;
+const ROWS = 20;
+const PAD  = 20;                       // canvas padding, gives screen-shake room
+
+const BOARD_W = COLS * CELL;
+const BOARD_H = ROWS * CELL;
+const LEFT    = PAD;
+const TOP     = PAD;
+const RIGHT   = LEFT + BOARD_W;
+const BOTTOM  = TOP + BOARD_H;
+
+const TUNE = {
+  GRAVITY:        2200,   // px/s^2
+  FIXED_DT:       1/120,  // physics substep — fixed step keeps bouncing stable
+  MAX_SUBSTEPS:   8,      // spiral-of-death guard
+  MAX_SPEED:      2500,   // px/s, prevents tunnelling through the floor
+
+  BOUNCE_DECAY:   0.55,   // restitution shrinks per impact so pieces settle
+  MIN_BOUNCE_V:   90,     // below this impact speed, don't bounce at all
+  AIR_DAMP:       0.9995,
+  ANG_DAMP:       0.985,
+  MAX_ANG_VEL:    8,
+
+  REST_SPEED:     28,     // px/s — "slow enough to count as resting"
+  REST_ANG:       0.5,    // rad/s
+  REST_FRAMES:    14,     // consecutive resting substeps before snapping
+  MAX_AIRTIME:    3.5,    // s after first contact → force damping (anti-chaos)
+  FORCE_DAMP:     0.90,
+  FORCE_SETTLE:   4.5,    // s after first contact → settle no matter what.
+                          // Hard guarantee: lateral thrust holds a piece above
+                          // the rest threshold indefinitely, so holding ← must
+                          // not be able to stall the game forever.
+
+  SPIN_FACTOR:    0.0006, // off-centre impacts → tumble. The soul of the game.
+  PLAYER_SPIN:    0.35,   // player piece resists imparted spin (keeps control)
+
+  MOVE_ACCEL:     2600,   // px/s^2 lateral thrust
+  MAX_LATERAL:    290,    // px/s
+  LATERAL_DAMP:   0.86,   // per-substep damping when no input — keeps nudges crisp
+  ROT_STIFF:      160,    // how hard the piece eases toward its target angle
+  ROT_DAMP:       0.82,
+  SOFT_DROP_MULT: 4.5,
+  HARD_DROP_V:    1750,
+
+  DISLODGE_V:     880,    // impact speed that knocks settled blocks loose
+  DISLODGE_MAX:   3,      // max blocks knocked loose per impact
+  BLAST_RADIUS:   3.5,    // cells
+  BLAST_FORCE:    1500,
+  BLAST_DISLODGE: 0.55,   // normalised force above which a settled cell breaks free
+
+  MAX_CHAIN:      16,     // resolve passes per piece; past this, collapse is skipped
+  SPAWN_Y:        -1.5,   // rows above the board
+};
+
+/* ---- materials: drive physics, colour, and interaction rules -------------- */
+
+const MATERIALS = {
+  normal: { name:"Normal", rest:0.35, mass:1.0, fric:0.30, weight:70, glyph:null,
+            desc:"balanced" },
+  rubber: { name:"Rubber", rest:0.85, mass:0.7, fric:0.14, weight:12, glyph:"o",
+            color:"#ff5fa2", desc:"bounces hard" },
+  heavy:  { name:"Heavy",  rest:0.05, mass:3.0, fric:0.55, weight:10, glyph:"=",
+            color:"#5d6880", desc:"smashes stacks" },
+  sticky: { name:"Sticky", rest:0.00, mass:1.0, fric:0.85, weight:8,  glyph:"*",
+            color:"#7ee787", desc:"welds diagonally" },
+};
+
+const SHAPES = {
+  I: { cells:[[0,0],[1,0],[2,0],[3,0]], color:"#3fd3e8" },
+  O: { cells:[[0,0],[1,0],[0,1],[1,1]], color:"#f5cf4a" },
+  T: { cells:[[0,0],[1,0],[2,0],[1,1]], color:"#c47bff" },
+  S: { cells:[[1,0],[2,0],[0,1],[1,1]], color:"#5fe08a" },
+  Z: { cells:[[0,0],[1,0],[1,1],[2,1]], color:"#ff6b6b" },
+  J: { cells:[[0,0],[0,1],[1,1],[2,1]], color:"#5b8cff" },
+  L: { cells:[[2,0],[0,1],[1,1],[2,1]], color:"#ffa14a" },
+};
+const SHAPE_KEYS = Object.keys(SHAPES);
+
+/* ============================================================================
+   2. STATE
+   ========================================================================== */
+
+/** Settled stack. grid[row][col] = {mat, color} | null. Authoritative. */
+let grid = [];
+/** Bodies in flight: player piece, dislodged blocks, collapsed chunks. */
+let bodies = [];
+let particles = [];
+
+let player = null;          // the body under player control (or null)
+let nextKey = null, nextMat = null;
+let holdKey = null, holdMat = null, holdUsed = false;
+
+let score = 0, lines = 0, chain = 0, chainDepth = 0;
+let phase = "playing";      // playing | settling | over
+let paused = false, debug = false, muted = false;
+let boardDirty = false;     // grid changed → needs line/collapse check
+let shake = 0, flash = 0;
+let flashText = null, flashTime = 0;
+let fps = 0, fpsAcc = 0, fpsCount = 0;
+
+const keys = Object.create(null);
+
+/* ============================================================================
+   3. SMALL HELPERS
+   ========================================================================== */
+
+const clamp = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+const rand  = (a, b) => a + Math.random() * (b - a);
+
+function makeGrid() {
+  grid = [];
+  for (let r = 0; r < ROWS; r++) grid.push(new Array(COLS).fill(null));
+}
+const inBounds = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS;
+const occupied = (r, c) => inBounds(r, c) && grid[r][c] !== null;
+
+/** World-space centre of grid cell (r,c). */
+const cellX = c => LEFT + c * CELL + CELL / 2;
+const cellY = r => TOP  + r * CELL + CELL / 2;
+
+/** Rotate a cell offset by k quarter-turns (screen coords: +angle = clockwise). */
+function rotQ(ox, oy, k) {
+  switch (k & 3) {
+    case 0: return [ ox,  oy];
+    case 1: return [-oy,  ox];
+    case 2: return [-ox, -oy];
+    default:return [ oy, -ox];
+  }
+}
+
+function pickMaterial() {
+  let total = 0;
+  for (const k in MATERIALS) total += MATERIALS[k].weight;
+  let roll = Math.random() * total;
+  for (const k in MATERIALS) {
+    roll -= MATERIALS[k].weight;
+    if (roll <= 0) return k;
+  }
+  return "normal";
+}
+
+/** Colour a cell renders at: specials override the tetromino colour. */
+function cellColor(mat, shapeColor) {
+  const m = MATERIALS[mat];
+  return m.color || shapeColor;
+}
+
+/* ============================================================================
+   4. BODIES
+   ========================================================================== */
+
+/**
+ * A body is a rigid cluster of unit cells sharing one transform.
+ * `cells` hold offsets from the centre of mass, in cell units. Offsets may be
+ * half-integers, but the DIFFERENCE between any two is always an integer —
+ * which is what lets snapping recover exact grid coordinates later.
+ */
+function makeBody(cellDefs, x, y, mat) {
+  const m = MATERIALS[mat];
+  return {
+    cells: cellDefs,            // [{ox, oy, mat, color}]
+    x, y,
+    vx: 0, vy: 0,
+    angle: 0, angVel: 0,
+    targetAngle: 0,
+    mat,
+    mass: m.mass,
+    restitution: m.rest,
+    friction: m.fric,
+    contactFrames: 0,
+    touched: false,             // has it hit anything yet?
+    airtime: 0,
+    squash: 0,
+    isPlayer: false,
+    dead: false,
+  };
+}
+
+function spawnPiece(key, mat) {
+  const shape = SHAPES[key];
+  const n = shape.cells.length;
+  let mx = 0, my = 0;
+  for (const [cx, cy] of shape.cells) { mx += cx; my += cy; }
+  mx /= n; my /= n;
+
+  const cells = shape.cells.map(([cx, cy]) => ({
+    ox: cx - mx, oy: cy - my, mat, color: cellColor(mat, shape.color),
+  }));
+
+  const b = makeBody(cells, LEFT + BOARD_W / 2, TOP + TUNE.SPAWN_Y * CELL, mat);
+  b.isPlayer = true;
+  b.key = key;
+  b.shapeColor = shape.color;
+  bodies.push(b);
+  player = b;
+  return b;
+}
+
+/** grid cells → a single dynamic body. The heart of every chain reaction. */
+function liberate(cellList, vx = 0, vy = 0, spin = 0) {
+  if (!cellList.length) return null;
+
+  let mx = 0, my = 0, heaviest = "normal", best = -1;
+  for (const c of cellList) { mx += c.col; my += c.row; }
+  mx /= cellList.length; my /= cellList.length;
+
+  // The body inherits the mass/bounce of its most-represented material.
+  const counts = {};
+  for (const c of cellList) {
+    counts[c.mat] = (counts[c.mat] || 0) + 1;
+    if (counts[c.mat] > best) { best = counts[c.mat]; heaviest = c.mat; }
+  }
+
+  const cells = cellList.map(c => ({
+    ox: c.col - mx, oy: c.row - my, mat: c.mat, color: c.color,
+  }));
+
+  const b = makeBody(cells, cellX(0) + mx * CELL, cellY(0) + my * CELL, heaviest);
+  b.vx = vx; b.vy = vy; b.angVel = spin;
+  b.touched = true;                   // already in the stack, so no grace period
+
+  for (const c of cellList) if (inBounds(c.row, c.col)) grid[c.row][c.col] = null;
+  bodies.push(b);
+  boardDirty = true;
+  return b;
+}
+
+/** Read a grid cell into the shape `liberate` expects. */
+const gridCell = (r, c) => ({ row:r, col:c, mat:grid[r][c].mat, color:grid[r][c].color });
+
+/* ============================================================================
+   5. PHYSICS
+   ========================================================================== */
+
+/**
+ * Collision uses cell-vs-grid sampling: each body cell is tested as an
+ * axis-aligned box at its rotated world position. This is an arcade
+ * approximation of rotating rigid-body contact — deliberately so. It is cheap,
+ * stable, and tunable, and combined with the contact torque below it produces
+ * convincing tumbling without the twitchiness of true SAT contact resolution.
+ */
+function collide(body) {
+  const cos = Math.cos(body.angle), sin = Math.sin(body.angle);
+  const half = CELL / 2;
+
+  let pushL = 0, pushR = 0, pushU = 0, pushD = 0;
+  let sumNX = 0, sumNY = 0, deepest = 0;
+  let contactX = 0, contactY = 0, hits = 0;
+
+  for (const c of body.cells) {
+    const wx = body.x + (c.ox * cos - c.oy * sin) * CELL;
+    const wy = body.y + (c.ox * sin + c.oy * cos) * CELL;
+    const l = wx - half, r = wx + half, t = wy - half, bm = wy + half;
+
+    const add = (nx, ny, pen) => {
+      if (pen <= 0) return;
+      if (nx > 0) pushR = Math.max(pushR, pen);
+      else if (nx < 0) pushL = Math.max(pushL, pen);
+      if (ny > 0) pushD = Math.max(pushD, pen);
+      else if (ny < 0) pushU = Math.max(pushU, pen);
+      sumNX += nx * pen; sumNY += ny * pen;
+      hits++;
+      if (pen > deepest) { deepest = pen; contactX = wx; contactY = wy; }
+    };
+
+    // walls & floor (the ceiling is open — pieces fall in from above)
+    add( 1, 0, LEFT - l);
+    add(-1, 0, r - RIGHT);
+    add( 0,-1, bm - BOTTOM);
+
+    // settled stack
+    const c0 = Math.floor((l - LEFT) / CELL), c1 = Math.floor((r - LEFT) / CELL);
+    const r0 = Math.floor((t - TOP)  / CELL), r1 = Math.floor((bm - TOP) / CELL);
+    for (let gr = r0; gr <= r1; gr++) {
+      for (let gc = c0; gc <= c1; gc++) {
+        if (!occupied(gr, gc)) continue;
+        const gx = cellX(gc), gy = cellY(gr);
+        const ox = Math.min(r, gx + half) - Math.max(l, gx - half);
+        const oy = Math.min(bm, gy + half) - Math.max(t, gy - half);
+        if (ox <= 0 || oy <= 0) continue;
+        // minimum-penetration axis
+        if (ox < oy) add(wx < gx ? -1 : 1, 0, ox);
+        else         add(0, wy < gy ? -1 : 1, oy);
+      }
+    }
+  }
+
+  if (!hits) { body.contactFrames = 0; return null; }
+
+  // positional correction
+  body.x += pushR - pushL;
+  body.y += pushD - pushU;
+
+  // aggregate contact normal
+  let nx = sumNX, ny = sumNY;
+  const len = Math.hypot(nx, ny) || 1;
+  nx /= len; ny /= len;
+
+  const vn = body.vx * nx + body.vy * ny;
+  const impactSpeed = -vn;
+
+  if (vn < 0) {
+    const e = impactSpeed < TUNE.MIN_BOUNCE_V ? 0 : body.restitution;
+    const jn = -(1 + e) * vn;                 // per-unit-mass normal impulse
+    body.vx += jn * nx;
+    body.vy += jn * ny;
+
+    // tangential friction
+    const tx = -ny, ty = nx;
+    const vt = body.vx * tx + body.vy * ty;
+    body.vx -= tx * vt * body.friction;
+    body.vy -= ty * vt * body.friction;
+
+    // contact torque — off-centre hits induce spin, so pieces tumble
+    const rx = contactX - body.x, ry = contactY - body.y;
+    const Jx = jn * nx * body.mass, Jy = jn * ny * body.mass;
+    let spin = (rx * Jy - ry * Jx) * TUNE.SPIN_FACTOR / (body.mass * body.cells.length);
+    if (body.isPlayer) spin *= TUNE.PLAYER_SPIN;
+    body.angVel = clamp(body.angVel + spin, -TUNE.MAX_ANG_VEL, TUNE.MAX_ANG_VEL);
+
+    if (impactSpeed > TUNE.MIN_BOUNCE_V) {
+      body.restitution *= TUNE.BOUNCE_DECAY;  // guarantees settling
+      onImpact(body, contactX, contactY, impactSpeed, nx, ny);
+    }
+  }
+
+  return { nx, ny, x: contactX, y: contactY, speed: impactSpeed };
+}
+
+/** Impact effects: juice, plus the momentum-transfer chain reaction. */
+function onImpact(body, x, y, speed, nx, ny) {
+  const power = clamp(speed / 1400, 0, 1);
+  shake = Math.max(shake, power * 9);
+  body.squash = Math.min(0.35, power * 0.4);
+  if (speed > 260) {
+    burst(x, y, Math.round(2 + power * 10), body.cells[0].color, power);
+    blip(90 + power * 120, 0.05, power * 0.25);
+  }
+
+  // ---- CHAIN REACTION (a): momentum transfer ----------------------------
+  // A heavy landing shoves the stack and can knock settled blocks loose.
+  const threshold = TUNE.DISLODGE_V / (body.mat === "heavy" ? 2.2 : 1);
+  if (speed < threshold || ny > -0.5) return;   // only downward slams dislodge
+
+  const col = Math.floor((x - LEFT) / CELL);
+  const row = Math.floor((y - TOP)  / CELL);
+  const loose = [];
+  for (let dc = -1; dc <= 1 && loose.length < TUNE.DISLODGE_MAX; dc++) {
+    const c = col + dc;
+    for (let r = row; r < Math.min(row + 2, ROWS); r++) {
+      if (!occupied(r, c)) continue;
+      if (grid[r][c].mat === "sticky") break;   // sticky resists being shoved
+      loose.push(gridCell(r, c));
+      break;                                    // topmost cell of the column only
+    }
+  }
+  for (const c of loose) {
+    liberate([c], rand(-140, 140) * (speed / 900), -speed * 0.16, rand(-3, 3));
+  }
+  if (loose.length) {
+    addFlash("SHUNT", "#ffa14a");
+    score += loose.length * 15;
+  }
+}
+
+function stepBody(body, dt) {
+  if (body.isPlayer && phase === "playing") applyInput(body, dt);
+
+  const g = TUNE.GRAVITY * (body.isPlayer && keys.softdrop ? TUNE.SOFT_DROP_MULT : 1);
+  body.vy += g * dt;
+
+  body.vx *= TUNE.AIR_DAMP;
+  body.angVel *= TUNE.ANG_DAMP;
+
+  // anti-chaos valve: nothing may bounce around forever
+  if (body.touched) {
+    body.airtime += dt;
+    if (body.airtime > TUNE.MAX_AIRTIME) {
+      body.vx *= TUNE.FORCE_DAMP;
+      body.vy *= TUNE.FORCE_DAMP;
+      body.angVel *= TUNE.FORCE_DAMP;
+      body.restitution = 0;
+    }
+  }
+
+  const sp = Math.hypot(body.vx, body.vy);
+  if (sp > TUNE.MAX_SPEED) {
+    body.vx = body.vx / sp * TUNE.MAX_SPEED;
+    body.vy = body.vy / sp * TUNE.MAX_SPEED;
+  }
+
+  body.x += body.vx * dt;
+  body.y += body.vy * dt;
+  body.angle += body.angVel * dt;
+  body.squash *= 0.88;
+
+  const contact = collide(body);
+  if (contact) {
+    body.touched = true;
+    const slow = Math.hypot(body.vx, body.vy) < TUNE.REST_SPEED;
+    const still = Math.abs(body.angVel) < TUNE.REST_ANG;
+    if (slow && still) body.contactFrames++;
+    else body.contactFrames = 0;
+  }
+
+  if (body.contactFrames >= TUNE.REST_FRAMES ||
+      (body.touched && body.airtime > TUNE.FORCE_SETTLE)) settle(body);
+}
+
+/* ============================================================================
+   6. SETTLE → SNAP → BAKE
+   ========================================================================== */
+
+/**
+ * Round the body to the nearest quarter-turn and grid cell, resolve any
+ * overlap by lifting it, then bake it into the static grid.
+ */
+function settle(body) {
+  const k = Math.round(body.angle / (Math.PI / 2));
+  const rot = body.cells.map(c => {
+    const [ox, oy] = rotQ(c.ox, c.oy, k);
+    return { ox, oy, mat: c.mat, color: c.color };
+  });
+
+  // Anchor on cell 0, then use exact integer deltas for the rest. Rounding each
+  // cell independently could distort the shape; this cannot.
+  const gx0 = (body.x + rot[0].ox * CELL - LEFT) / CELL - 0.5;
+  const gy0 = (body.y + rot[0].oy * CELL - TOP)  / CELL - 0.5;
+  let col0 = Math.round(gx0), row0 = Math.round(gy0);
+
+  const rel = rot.map(c => ({
+    dc: Math.round(c.ox - rot[0].ox),
+    dr: Math.round(c.oy - rot[0].oy),
+    mat: c.mat, color: c.color,
+  }));
+
+  // clamp horizontally into the well
+  let minDC = Infinity, maxDC = -Infinity, maxDR = -Infinity;
+  for (const c of rel) {
+    minDC = Math.min(minDC, c.dc); maxDC = Math.max(maxDC, c.dc);
+    maxDR = Math.max(maxDR, c.dr);
+  }
+  col0 = clamp(col0, -minDC, COLS - 1 - maxDC);
+  if (row0 + maxDR > ROWS - 1) row0 = ROWS - 1 - maxDR;
+
+  // lift until it fits
+  const fits = r0 => rel.every(c => {
+    const r = r0 + c.dr, cc = col0 + c.dc;
+    if (cc < 0 || cc >= COLS || r >= ROWS) return false;
+    return r < 0 || grid[r][cc] === null;
+  });
+  let guard = ROWS + 6;
+  while (!fits(row0) && guard-- > 0) row0--;
+
+  // bake
+  let topRow = Infinity;
+  for (const c of rel) {
+    const r = row0 + c.dr, cc = col0 + c.dc;
+    topRow = Math.min(topRow, r);
+    if (inBounds(r, cc)) grid[r][cc] = { mat: c.mat, color: c.color };
+  }
+
+  body.dead = true;
+  boardDirty = true;
+  if (body === player) { player = null; phase = "settling"; }
+  if (topRow < 0) gameOver();
+}
+
+/* ============================================================================
+   7. BOARD CHECKS — line clears, blast, structural collapse
+   ========================================================================== */
+
+function fullRows() {
+  const out = [];
+  for (let r = 0; r < ROWS; r++) {
+    let full = true;
+    for (let c = 0; c < COLS; c++) if (!grid[r][c]) { full = false; break; }
+    if (full) out.push(r);
+  }
+  return out;
+}
+
+/** CHAIN REACTION (c): a cleared row detonates and scatters its neighbours. */
+function detonate(row) {
+  const cx = LEFT + BOARD_W / 2, cy = cellY(row);
+
+  for (let c = 0; c < COLS; c++) {
+    if (!grid[row][c]) continue;
+    burst(cellX(c), cy, 7, grid[row][c].color, 1);
+    grid[row][c] = null;
+  }
+
+  // push bodies already in flight
+  for (const b of bodies) {
+    const dx = b.x - cx, dy = b.y - cy;
+    const d = Math.hypot(dx, dy) / CELL;
+    if (d > TUNE.BLAST_RADIUS) continue;
+    const f = (1 - d / TUNE.BLAST_RADIUS) * TUNE.BLAST_FORCE / b.mass;
+    const inv = 1 / (Math.hypot(dx, dy) || 1);
+    b.vx += dx * inv * f;
+    b.vy += dy * inv * f;
+    b.angVel += rand(-2, 2);
+  }
+
+  // knock nearby settled cells loose
+  const loose = [];
+  const R = Math.ceil(TUNE.BLAST_RADIUS);
+  for (let r = row - R; r <= row + R; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (!occupied(r, c)) continue;
+      const d = Math.hypot(cellX(c) - cx, cellY(r) - cy) / CELL;
+      if (d > TUNE.BLAST_RADIUS) continue;
+      const f = 1 - d / TUNE.BLAST_RADIUS;
+      if (f < TUNE.BLAST_DISLODGE) continue;
+      if (grid[r][c].mat === "sticky") continue;
+      loose.push({ cell: gridCell(r, c), f, dx: cellX(c) - cx, dy: cellY(r) - cy });
+    }
+  }
+  for (const L of loose) {
+    const inv = 1 / (Math.hypot(L.dx, L.dy) || 1);
+    liberate([L.cell],
+      L.dx * inv * L.f * TUNE.BLAST_FORCE * 0.5,
+      L.dy * inv * L.f * TUNE.BLAST_FORCE * 0.5 - 200,
+      rand(-5, 5));
+  }
+
+  shake = Math.max(shake, 14);
+  flash = 1;
+  boardDirty = true;
+}
+
+/**
+ * CHAIN REACTION (d): structural collapse.
+ * Flood-fill from the floor to find everything still supported; anything left
+ * over breaks free as a body and falls. This is the multi-object dependency —
+ * removing one row can drop the whole stack above it, which may clear more rows.
+ */
+function collapse() {
+  const seen = [];
+  for (let r = 0; r < ROWS; r++) seen.push(new Array(COLS).fill(false));
+
+  const neighbours = (r, c) => {
+    const n = [[r-1,c],[r+1,c],[r,c-1],[r,c+1]];
+    // sticky cells weld diagonally too
+    if (occupied(r, c) && grid[r][c].mat === "sticky")
+      n.push([r-1,c-1],[r-1,c+1],[r+1,c-1],[r+1,c+1]);
+    return n;
+  };
+
+  // seed from the floor row
+  const stack = [];
+  for (let c = 0; c < COLS; c++) {
+    if (occupied(ROWS - 1, c)) { seen[ROWS-1][c] = true; stack.push([ROWS-1, c]); }
+  }
+  while (stack.length) {
+    const [r, c] = stack.pop();
+    for (const [nr, nc] of neighbours(r, c)) {
+      if (!occupied(nr, nc) || seen[nr][nc]) continue;
+      // a sticky neighbour also welds back diagonally
+      seen[nr][nc] = true;
+      stack.push([nr, nc]);
+    }
+  }
+
+  // group the unsupported remainder into connected chunks
+  const chunks = [];
+  const done = [];
+  for (let r = 0; r < ROWS; r++) done.push(new Array(COLS).fill(false));
+
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (!occupied(r, c) || seen[r][c] || done[r][c]) continue;
+      const chunk = [], q = [[r, c]];
+      done[r][c] = true;
+      while (q.length) {
+        const [cr, cc] = q.pop();
+        chunk.push(gridCell(cr, cc));
+        for (const [nr, nc] of neighbours(cr, cc)) {
+          if (!occupied(nr, nc) || seen[nr][nc] || done[nr][nc]) continue;
+          done[nr][nc] = true;
+          q.push([nr, nc]);
+        }
+      }
+      chunks.push(chunk);
+    }
+  }
+
+  // Shear the freed chunks apart. A whole slab falling rigidly would keep its
+  // holes and never complete a new line, which would leave the combo system
+  // inert — so instead the chunk crumbles along its weak axis: gravity keeps
+  // vertical runs coherent while horizontal bonds snap. The pieces repack
+  // densely as they land, which is what actually produces cascades.
+  // Sticky is the exception: it welds, so its chunk falls whole.
+  let freed = 0;
+  for (const chunk of chunks) {
+    if (chunk.some(c => c.mat === "sticky")) {
+      liberate(chunk, rand(-30, 30), 40, rand(-0.6, 0.6));
+      freed++;
+      continue;
+    }
+    const byCol = new Map();
+    for (const c of chunk) {
+      if (!byCol.has(c.col)) byCol.set(c.col, []);
+      byCol.get(c.col).push(c);
+    }
+    for (const list of byCol.values()) {
+      list.sort((a, b) => a.row - b.row);
+      let run = [list[0]];
+      const flush = () => {
+        liberate(run, rand(-25, 25), 30, rand(-0.4, 0.4));
+        freed++;
+      };
+      for (let i = 1; i < list.length; i++) {
+        if (list[i].row === run[run.length - 1].row + 1) run.push(list[i]);
+        else { flush(); run = [list[i]]; }
+      }
+      flush();
+    }
+  }
+  return freed;
+}
+
+/** Runs once the board is completely still. Drives the cascade. */
+function resolveBoard() {
+  const rows = fullRows();
+
+  // chainDepth counts EVERY resolve pass, not just scoring ones — that is what
+  // guarantees the cascade terminates even if a chunk keeps re-liberating.
+  chainDepth++;
+
+  if (rows.length) {
+    chain++;
+    const gained = rows.length * rows.length * 100 * chain;
+    score += gained;
+    lines += rows.length;
+    addFlash(
+      (rows.length >= 4 ? "TUMBLE!" : rows.length + " LINE" + (rows.length > 1 ? "S" : "")) +
+      (chain > 1 ? "  x" + chain : ""),
+      chain > 1 ? "#ff6b9d" : "#5ad1ff");
+    for (const r of rows) detonate(r);
+    boom();
+  }
+
+  // Cap runaway cascades: past the limit we stop liberating chunks and let the
+  // stack rest where it is.
+  const collapsed = chainDepth < TUNE.MAX_CHAIN ? collapse() : 0;
+
+  if (!rows.length && !collapsed) {
+    // board is genuinely finished
+    chain = 0; chainDepth = 0;
+    if (phase !== "over") nextPiece();
+  }
+}
+
+/* ============================================================================
+   8. PLAYER INPUT
+   ========================================================================== */
+
+function applyInput(b, dt) {
+  let dir = 0;
+  if (keys.left)  dir -= 1;
+  if (keys.right) dir += 1;
+
+  if (dir) {
+    b.vx += dir * TUNE.MOVE_ACCEL * dt;
+    b.vx = clamp(b.vx, -TUNE.MAX_LATERAL, TUNE.MAX_LATERAL);
+  } else {
+    b.vx *= TUNE.LATERAL_DAMP;   // strong damping keeps nudges crisp
+  }
+
+  // ease toward the target angle so rotation reads as a real spin
+  let diff = b.targetAngle - b.angle;
+  while (diff >  Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  b.angVel += diff * TUNE.ROT_STIFF * dt;
+  b.angVel *= TUNE.ROT_DAMP;
+}
+
+function rotate(d) {
+  if (!player || paused || phase !== "playing") return;
+  player.targetAngle += d * Math.PI / 2;
+  blip(320, 0.04, 0.12);
+}
+
+function hardDrop() {
+  if (!player || paused || phase !== "playing") return;
+  player.vy = Math.max(player.vy, TUNE.HARD_DROP_V);
+  player.restitution *= 0.7;
+  blip(140, 0.05, 0.2);
+}
+
+function doHold() {
+  if (!player || paused || holdUsed || phase !== "playing") return;
+  const k = player.key, m = player.mat;
+  player.dead = true;
+  player = null;
+  if (holdKey) {
+    const hk = holdKey, hm = holdMat;
+    holdKey = k; holdMat = m;
+    spawnPiece(hk, hm);
+  } else {
+    holdKey = k; holdMat = m;
+    nextPiece(true);
+  }
+  holdUsed = true;
+  drawPreviews();
+}
+
+/* ============================================================================
+   9. GAME FLOW
+   ========================================================================== */
+
+function queueNext() {
+  nextKey = SHAPE_KEYS[(Math.random() * SHAPE_KEYS.length) | 0];
+  nextMat = pickMaterial();
+}
+
+function nextPiece(skipHoldReset) {
+  if (phase === "over") return;
+  phase = "playing";
+  if (!skipHoldReset) holdUsed = false;
+  spawnPiece(nextKey, nextMat);
+  queueNext();
+  drawPreviews();
+}
+
+function gameOver() {
+  phase = "over";
+  player = null;
+  shake = 20;
+  addFlash("GAME OVER", "#ff6b6b");
+  boom();
+}
+
+function reset() {
+  makeGrid();
+  bodies = []; particles = [];
+  player = null; holdKey = null; holdMat = null; holdUsed = false;
+  score = 0; lines = 0; chain = 0; chainDepth = 0;
+  phase = "playing"; paused = false; boardDirty = false;
+  shake = 0; flash = 0; flashText = null;
+  queueNext();
+  nextPiece();
+  updateHUD();
+}
+
+/* ============================================================================
+   10. PARTICLES, AUDIO, HUD
+   ========================================================================== */
+
+function burst(x, y, n, color, power) {
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, Math.PI * 2), s = rand(60, 420) * (0.4 + power);
+    particles.push({
+      x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60,
+      life: rand(0.3, 0.9), max: 0.9, color, size: rand(2, 5),
+    });
+  }
+  if (particles.length > 900) particles.splice(0, particles.length - 900);
+}
+
+function stepParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.vy += 1500 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vx *= 0.98;
+    p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function addFlash(text, color) { flashText = { text, color }; flashTime = 1.1; }
+
+let audioCtx = null;
+function audio() {
+  if (muted) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+function blip(freq, dur, gain) {
+  const ac = audio(); if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = "square"; o.frequency.value = freq;
+  g.gain.setValueAtTime(gain, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+  o.connect(g).connect(ac.destination);
+  o.start(); o.stop(ac.currentTime + dur);
+}
+function boom() {
+  const ac = audio(); if (!ac) return;
+  const len = ac.sampleRate * 0.35;
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
+  const src = ac.createBufferSource(); src.buffer = buf;
+  const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 700;
+  const g = ac.createGain(); g.gain.value = 0.3;
+  src.connect(f).connect(g).connect(ac.destination);
+  src.start();
+}
+
+const $ = id => document.getElementById(id);
+let hudLast = "";
+function updateHUD() {
+  // called every frame — impacts can score mid-flight, so the panel must not
+  // wait for the board to resolve. Guarded so it only touches the DOM on change.
+  const sig = score + "|" + lines + "|" + chain;
+  if (sig === hudLast) return;
+  hudLast = sig;
+  $("score").textContent = score.toLocaleString();
+  $("lines").textContent = lines;
+  const c = $("combo");
+  c.textContent = "x" + Math.max(1, chain);
+  c.className = chain > 1 ? "" : "idle";
+}
+
+/* ============================================================================
+   11. RENDERING
+   ========================================================================== */
+
+const canvas = $("board"), ctx = canvas.getContext("2d");
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+canvas.width  = (BOARD_W + PAD * 2) * DPR;
+canvas.height = (BOARD_H + PAD * 2) * DPR;
+canvas.style.width  = (BOARD_W + PAD * 2) + "px";
+canvas.style.height = (BOARD_H + PAD * 2) + "px";
+ctx.scale(DPR, DPR);
+
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = clamp(((n >> 16) & 255) + amt, 0, 255);
+  const g = clamp(((n >> 8) & 255) + amt, 0, 255);
+  const b = clamp((n & 255) + amt, 0, 255);
+  return `rgb(${r},${g},${b})`;
+}
+
+/** One block, centred at (x,y), optionally rotated by the caller. */
+function drawCell(g, x, y, color, mat, size = CELL) {
+  const s = size, h = s / 2, pad = s * 0.055;
+  roundRect(g, x - h + pad, y - h + pad, s - pad * 2, s - pad * 2, s * 0.17);
+  g.fillStyle = color;
+  g.fill();
+
+  // top-left highlight / bottom-right shadow give the block volume
+  g.save();
+  g.clip();
+  g.fillStyle = shade(color, 42);
+  g.fillRect(x - h, y - h, s, s * 0.26);
+  g.fillStyle = "rgba(0,0,0,.22)";
+  g.fillRect(x - h, y + h - s * 0.22, s, s * 0.22);
+  g.restore();
+
+  roundRect(g, x - h + pad, y - h + pad, s - pad * 2, s - pad * 2, s * 0.17);
+  g.strokeStyle = "rgba(0,0,0,.35)";
+  g.lineWidth = 1;
+  g.stroke();
+
+  const glyph = MATERIALS[mat] && MATERIALS[mat].glyph;
+  if (glyph) {
+    g.fillStyle = "rgba(0,0,0,.45)";
+    g.font = `600 ${Math.round(s * 0.42)}px ui-monospace, monospace`;
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(glyph, x, y + s * 0.02);
+  }
+}
+
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.save();
+  if (shake > 0.2) ctx.translate(rand(-shake, shake), rand(-shake, shake));
+
+  // well
+  ctx.fillStyle = "#0a0c13";
+  roundRect(ctx, LEFT, TOP, BOARD_W, BOARD_H, 6);
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(255,255,255,.035)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let c = 1; c < COLS; c++) { ctx.moveTo(LEFT + c*CELL, TOP); ctx.lineTo(LEFT + c*CELL, BOTTOM); }
+  for (let r = 1; r < ROWS; r++) { ctx.moveTo(LEFT, TOP + r*CELL); ctx.lineTo(RIGHT, TOP + r*CELL); }
+  ctx.stroke();
+
+  // Everything that moves is clipped to the well, so pieces spawning above the
+  // board stay hidden until they drop in.
+  ctx.save();
+  roundRect(ctx, LEFT, TOP, BOARD_W, BOARD_H, 6);
+  ctx.clip();
+
+  // drop-shadow column: a physics ghost is impossible, so show occupied columns
+  if (player && phase === "playing") {
+    const cols = new Set();
+    let lowest = TOP;
+    const cs = Math.cos(player.angle), sn = Math.sin(player.angle);
+    for (const c of player.cells) {
+      const wx = player.x + (c.ox * cs - c.oy * sn) * CELL;
+      const wy = player.y + (c.ox * sn + c.oy * cs) * CELL;
+      cols.add(clamp(Math.floor((wx - LEFT) / CELL), 0, COLS - 1));
+      lowest = Math.max(lowest, wy + CELL / 2);
+    }
+    const grad = ctx.createLinearGradient(0, lowest, 0, BOTTOM);
+    grad.addColorStop(0, "rgba(255,255,255,.10)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = grad;
+    for (const c of cols) ctx.fillRect(LEFT + c * CELL + 1, lowest, CELL - 2, BOTTOM - lowest);
+  }
+
+  // settled stack
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cell = grid[r][c];
+      if (cell) drawCell(ctx, cellX(c), cellY(r), cell.color, cell.mat);
+    }
+  }
+
+  // dynamic bodies
+  for (const b of bodies) {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(b.angle);
+    if (b.squash > 0.01) ctx.scale(1 + b.squash, 1 - b.squash);
+    for (const c of b.cells) drawCell(ctx, c.ox * CELL, c.oy * CELL, c.color, c.mat);
+    ctx.restore();
+  }
+
+  // particles
+  for (const p of particles) {
+    ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.restore();          // end well clip
+
+  if (debug) drawDebug();
+
+  ctx.restore();          // end screen shake
+
+  if (flash > 0.01) {
+    ctx.fillStyle = `rgba(255,255,255,${flash * 0.18})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  if (flashText && flashTime > 0) {
+    const a = clamp(flashTime, 0, 1);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = flashText.color;
+    ctx.font = "700 30px ui-monospace, monospace";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(flashText.text, LEFT + BOARD_W / 2, TOP + BOARD_H * 0.34 - (1.1 - flashTime) * 26);
+    ctx.globalAlpha = 1;
+  }
+
+  if (paused || phase === "over") {
+    ctx.fillStyle = "rgba(6,8,14,.78)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#e6ebf5";
+    ctx.font = "700 30px ui-monospace, monospace";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(phase === "over" ? "GAME OVER" : "PAUSED",
+                 LEFT + BOARD_W / 2, TOP + BOARD_H / 2 - 16);
+    ctx.font = "400 13px ui-monospace, monospace";
+    ctx.fillStyle = "#7c88a8";
+    ctx.fillText(phase === "over" ? "press R to restart" : "press P to resume",
+                 LEFT + BOARD_W / 2, TOP + BOARD_H / 2 + 18);
+  }
+}
+
+function drawDebug() {
+  ctx.lineWidth = 1;
+  for (const b of bodies) {
+    const cs = Math.cos(b.angle), sn = Math.sin(b.angle);
+    ctx.strokeStyle = "rgba(90,209,255,.55)";
+    for (const c of b.cells) {
+      const wx = b.x + (c.ox * cs - c.oy * sn) * CELL;
+      const wy = b.y + (c.ox * sn + c.oy * cs) * CELL;
+      ctx.strokeRect(wx - CELL/2, wy - CELL/2, CELL, CELL);
+    }
+    // velocity vector
+    ctx.strokeStyle = "#ff6b9d";
+    ctx.beginPath();
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x + b.vx * 0.06, b.y + b.vy * 0.06);
+    ctx.stroke();
+    // centre of mass
+    ctx.fillStyle = "#ffe66d";
+    ctx.fillRect(b.x - 2, b.y - 2, 4, 4);
+
+    const bad = !isFinite(b.x) || !isFinite(b.y);
+    ctx.fillStyle = bad ? "#ff4444" : "#7c88a8";
+    ctx.font = "10px ui-monospace, monospace";
+    ctx.textBaseline = "alphabetic";
+    // flip the label inward near the right edge so it doesn't run off-canvas
+    const flip = b.x > RIGHT - 110;
+    ctx.textAlign = flip ? "right" : "left";
+    ctx.fillText(`${bad ? "NaN!" : b.mat} cf:${b.contactFrames} e:${b.restitution.toFixed(2)}`,
+                 b.x + (flip ? -16 : 16), b.y - 16);
+  }
+
+  // floor-connectivity: green = supported
+  const seen = [];
+  for (let r = 0; r < ROWS; r++) seen.push(new Array(COLS).fill(false));
+  const st = [];
+  for (let c = 0; c < COLS; c++) if (occupied(ROWS-1, c)) { seen[ROWS-1][c] = true; st.push([ROWS-1,c]); }
+  while (st.length) {
+    const [r, c] = st.pop();
+    for (const [nr, nc] of [[r-1,c],[r+1,c],[r,c-1],[r,c+1]]) {
+      if (occupied(nr, nc) && !seen[nr][nc]) { seen[nr][nc] = true; st.push([nr, nc]); }
+    }
+  }
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    if (!occupied(r, c)) continue;
+    ctx.fillStyle = seen[r][c] ? "rgba(94,224,138,.5)" : "rgba(255,68,68,.75)";
+    ctx.fillRect(cellX(c) - 3, cellY(r) - 3, 6, 6);
+  }
+
+  ctx.fillStyle = "#5ad1ff";
+  ctx.font = "11px ui-monospace, monospace";
+  ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillText(`fps ${fps.toFixed(0)}  bodies ${bodies.length}  parts ${particles.length}  ${phase}`,
+               LEFT + 4, TOP + 4);
+}
+
+/* ---- panel previews ------------------------------------------------------ */
+
+function drawPreview(canvasEl, key, mat) {
+  const g = canvasEl.getContext("2d");
+  const w = canvasEl.clientWidth || 90, h = 62;
+  canvasEl.width = w * DPR; canvasEl.height = h * DPR;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.clearRect(0, 0, w, h);
+  if (!key) return;
+
+  const shape = SHAPES[key], s = 15;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const [x, y] of shape.cells) {
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  }
+  const ox = (w - (maxX - minX + 1) * s) / 2 - minX * s + s / 2;
+  const oy = (h - (maxY - minY + 1) * s) / 2 - minY * s + s / 2;
+  for (const [x, y] of shape.cells) {
+    drawCell(g, ox + x * s, oy + y * s, cellColor(mat, shape.color), mat, s);
+  }
+}
+function drawPreviews() {
+  drawPreview($("next"), nextKey, nextMat);
+  drawPreview($("hold"), holdKey, holdMat);
+}
+
+function buildLegend() {
+  const el = $("legend");
+  el.innerHTML = "";
+  for (const k in MATERIALS) {
+    const m = MATERIALS[k];
+    const row = document.createElement("div");
+    row.className = "row";
+    // Normal keeps its tetromino colour, so its swatch shows the whole set
+    // rather than a single hue that would read as "another special material".
+    const sw = m.color
+      ? m.color
+      : "linear-gradient(135deg,#3fd3e8 0%,#f5cf4a 35%,#c47bff 70%,#ff6b6b 100%)";
+    row.innerHTML =
+      `<span class="sw" style="background:${sw}"></span>` +
+      `<span>${m.name}</span><span class="desc">${m.desc}</span>`;
+    el.appendChild(row);
+  }
+}
+
+/* ============================================================================
+   12. MAIN LOOP
+   ========================================================================== */
+
+let last = performance.now(), acc = 0;
+
+function frame(now) {
+  const raw = (now - last) / 1000;
+  last = now;
+  const dt = Math.min(raw, 0.1);
+
+  fpsAcc += raw; fpsCount++;
+  if (fpsAcc > 0.25) { fps = fpsCount / fpsAcc; fpsAcc = 0; fpsCount = 0; }
+
+  if (!paused && phase !== "over") {
+    acc += dt;
+    let steps = 0;
+    while (acc >= TUNE.FIXED_DT && steps < TUNE.MAX_SUBSTEPS) {
+      acc -= TUNE.FIXED_DT;
+      steps++;
+      // Snapshot: an impact can liberate new bodies mid-step, and those should
+      // wait for the next substep rather than being stepped twice.
+      const active = bodies.slice();
+      for (const b of active) if (!b.dead) stepBody(b, TUNE.FIXED_DT);
+      for (let i = bodies.length - 1; i >= 0; i--) if (bodies[i].dead) bodies.splice(i, 1);
+    }
+    if (steps >= TUNE.MAX_SUBSTEPS) acc = 0;
+
+    // The board only resolves once everything is still — that's what makes the
+    // cascade sequential and readable instead of a simultaneous mess.
+    if (bodies.length === 0 && boardDirty) {
+      boardDirty = false;
+      resolveBoard();
+    }
+  }
+  updateHUD();
+
+  stepParticles(dt);
+  shake *= 0.86;
+  flash *= 0.86;
+  if (flashTime > 0) flashTime -= dt;
+
+  render();
+  requestAnimationFrame(frame);
+}
+
+/* ============================================================================
+   13. INPUT WIRING
+   ========================================================================== */
+
+const KEYMAP = {
+  ArrowLeft:"left", ArrowRight:"right", ArrowDown:"softdrop",
+  KeyA:"left", KeyD:"right", KeyS:"softdrop",
+};
+
+window.addEventListener("keydown", e => {
+  if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); return; }
+  switch (e.code) {
+    case "ArrowUp": case "KeyX": rotate(1);  e.preventDefault(); break;
+    case "KeyZ":                 rotate(-1); e.preventDefault(); break;
+    case "Space":                hardDrop(); e.preventDefault(); break;
+    case "KeyC":                 doHold();   e.preventDefault(); break;
+    case "KeyP":
+      if (phase !== "over") paused = !paused;
+      e.preventDefault(); break;
+    case "KeyR": reset(); e.preventDefault(); break;
+    case "KeyD": debug = !debug; e.preventDefault(); break;
+    case "KeyM": muted = !muted; e.preventDefault(); break;
+  }
+});
+window.addEventListener("keyup", e => {
+  if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = false; e.preventDefault(); }
+});
+window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+
+/* ============================================================================
+   14. BOOT
+   ========================================================================== */
+
+buildLegend();
+reset();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

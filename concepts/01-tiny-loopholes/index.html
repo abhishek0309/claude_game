@@ -1,0 +1,1184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiny Loopholes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4ecdc; --ink:#2d2520; --muted:#7c6e62; --card:#fffaf1; --line:#e7d8bf;
+  --accent:#c4532f; --accent-soft:#f8e1d6; --ok:#2e8b57; --ok-soft:#dcf1e4; --bad:#cf3434; --bad-soft:#fbe0e0;
+  --gold:#d99a1e; --gold-soft:#fbefd2; --shadow:0 2px 0 rgba(80,60,40,.08),0 8px 24px rgba(80,60,40,.10);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:500 15px/1.45 Nunito,system-ui,sans-serif;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;margin:0;font-weight:600}
+
+header{max-width:1440px;margin:0 auto;padding:14px 20px 10px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px}
+.logo h1{font-size:28px;letter-spacing:.3px}
+.logo .seal{width:38px;height:38px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.tab{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-weight:800;font-size:13.5px}
+.tab small{display:block;font-weight:700;font-size:11px;color:var(--muted);line-height:1.1}
+.tab.on{border-color:var(--ink);background:var(--ink);color:#fff}
+.tab.on small{color:#e9dccb}
+.iconbtn{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:6px 11px;font-weight:800}
+
+main{max-width:1440px;margin:0 auto;padding:0 20px 28px;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:18px;align-items:start}
+@media (max-width:980px){main{grid-template-columns:minmax(0,1fr)}.tabs{margin-left:0}}
+@media (max-width:700px){
+  header{padding:12px 16px 8px} main{padding:0 16px 24px} .logo h1{font-size:23px}
+  .tab{padding:5px 11px;font-size:12.5px}
+  #board{--k:1.2;border-radius:16px}
+  #board .overlay{position:fixed;z-index:150}
+  #board .tok .lbl{display:none}
+  #board .tok.sel .lbl{display:block}
+  .iconbtn{margin-left:auto;order:2}
+  .tabs{order:3;width:100%}
+}
+
+/* ---------- board ---------- */
+.boardwrap{position:sticky;top:12px}
+@media (max-width:980px){.boardwrap{position:static}}
+#board{position:relative;aspect-ratio:1000/600;border-radius:22px;overflow:hidden;box-shadow:var(--shadow);background:#a6d27f;user-select:none;-webkit-user-select:none;--u:1px}
+#board svg.map{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tok{position:absolute;width:calc(var(--u)*var(--s)*var(--k,1));height:calc(var(--u)*var(--s)*var(--k,1));transform:translate(-50%,-50%);
+  transition:left .6s cubic-bezier(.55,0,.25,1),top .6s cubic-bezier(.55,0,.25,1),width .35s,height .35s,opacity .3s;z-index:calc(20 + var(--d)*5);cursor:pointer}
+.tok .disc{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffdf8,#f1e6d1 70%);border:calc(var(--u)*3) solid rgba(255,255,255,.9);
+  box-shadow:0 calc(var(--u)*4) 0 rgba(60,45,30,.18),0 calc(var(--u)*8) calc(var(--u)*14) rgba(40,30,20,.18);transition:box-shadow .2s,transform .2s}
+.tok .disc svg{position:absolute;inset:9%;width:82%;height:82%}
+.tok:hover .disc{transform:translateY(calc(var(--u)*-3))}
+.tok.sel .disc{box-shadow:0 0 0 calc(var(--u)*5) var(--accent),0 calc(var(--u)*8) calc(var(--u)*16) rgba(40,30,20,.25)}
+.tok.hidden .disc{background:rgba(255,255,255,.55);border:calc(var(--u)*3) dashed #6d6157;box-shadow:none}
+.tok.hidden .disc svg{opacity:.8}
+.tok .eye{position:absolute;right:-8%;bottom:-6%;width:42%;height:42%;border-radius:50%;background:#3b332d;display:none;align-items:center;justify-content:center;box-shadow:0 0 0 calc(var(--u)*2) #fff}
+.tok.hidden .eye{display:flex}
+.tok .eye svg{width:70%;height:70%}
+.tok .lbl{position:absolute;top:100%;left:50%;transform:translate(-50%,calc(var(--u)*2));font:800 max(9.5px,calc(var(--u)*17))/1.1 Nunito,sans-serif;white-space:nowrap;
+  background:rgba(255,250,241,.92);padding:calc(var(--u)*2) calc(var(--u)*8);border-radius:999px;pointer-events:none;color:#3a302a}
+.tok.child .lbl{display:none}
+.tok.fly{transition:left .75s cubic-bezier(.3,0,.3,1),top .75s cubic-bezier(.3,-0.6,.3,1)}
+.tok.culprit .disc{box-shadow:0 0 0 calc(var(--u)*6) var(--bad),0 0 calc(var(--u)*30) var(--bad);animation:wob .5s 2}
+@keyframes wob{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+body.guardview .tok.hidden{opacity:0;pointer-events:none}
+body.guardview #board{filter:saturate(.75)}
+.guardbadge{position:absolute;left:14px;top:12px;z-index:60;background:rgba(45,37,32,.85);color:#fff;border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px;display:none}
+body.guardview .guardbadge{display:block}
+
+.boardbar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.boardbar .spacer{flex:1}
+.pill{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.pill.on{background:#3b332d;color:#fff;border-color:#3b332d}
+.pill:disabled{opacity:.45;cursor:default}
+
+/* overlays on the board */
+.overlay{position:absolute;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(40,30,22,.28);backdrop-filter:blur(1.5px)}
+.overlay.show{display:flex}
+.ocard{background:var(--card);border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:20px 24px;width:min(460px,88%);text-align:center;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.stamp{display:inline-block;font:700 34px/1 Fredoka,sans-serif;letter-spacing:2px;padding:6px 16px;border:4px solid currentColor;border-radius:10px;transform:rotate(-4deg);margin:4px 0 12px}
+.stamp.bad{color:var(--bad)} .stamp.ok{color:var(--ok)}
+.ocard h3{font-size:22px;margin-bottom:4px}
+.ocard p{margin:6px 0;color:#4d4239}
+.ocard .why{background:var(--gold-soft);border-radius:12px;padding:8px 12px;font-weight:700;color:#6b4d12;margin:10px 0}
+.ocard .law{background:var(--bad-soft);border-radius:12px;padding:8px 12px;font-weight:800;color:#8d2020;margin:10px 0}
+.ocard .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.btn{border:none;border-radius:12px;padding:10px 16px;font-weight:800;background:var(--ink);color:#fff}
+.btn.alt{background:#efe4d2;color:var(--ink)}
+.btn.ok{background:var(--ok)}
+.btn:disabled{opacity:.4;cursor:default}
+.stats{display:flex;justify-content:center;gap:18px;margin:8px 0 2px;font-weight:800}
+.stats b{display:block;font:600 24px/1 Fredoka,sans-serif}
+.stats span{font-size:12px;color:var(--muted)}
+
+/* ---------- side panel ---------- */
+aside{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:14px 16px}
+.card h2{font-size:17px;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.card h2 .count{margin-left:auto;font:800 13px Nunito,sans-serif;color:var(--muted)}
+.mission{font-weight:700;font-size:15.5px}
+.mission .flavor{color:var(--muted);font-weight:600;font-size:13.5px;margin-top:4px}
+.budget{display:flex;gap:5px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.pip{width:22px;height:22px;border-radius:7px;background:#efe4d2;border:2px solid #e2d3bb;transition:background .2s}
+.pip.used{background:var(--accent);border-color:var(--accent)}
+.pip.bust{background:var(--bad);border-color:var(--bad)}
+.budget .txt{margin-left:6px;font-weight:800;font-size:13px;color:var(--muted)}
+ol.laws{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;counter-reset:law}
+ol.laws li{counter-increment:law;display:flex;gap:10px;align-items:flex-start;padding:7px 10px;border-radius:12px;background:#f6eedf;font-weight:700}
+ol.laws li::before{content:counter(law);flex:none;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font:700 13px/22px Fredoka,sans-serif;text-align:center}
+ol.laws li.amend{background:#eae6fb}
+ol.laws li.amend::before{background:#6b55c9}
+ol.laws li.amend em{display:block;font-style:normal;font-size:11.5px;color:#6b55c9;font-weight:800}
+ol.laws li.broken{background:var(--bad-soft);color:#8d2020;animation:shake .4s 2}
+ol.laws li.broken::before{background:var(--bad)}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.thing{display:flex;gap:12px;align-items:center}
+.thing .ic{width:54px;height:54px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffdf8,#f1e6d1 70%);border:2px solid #eadcc4;padding:6px}
+.thing .ic svg{width:100%;height:100%}
+.thing .nm{font:600 18px Fredoka,sans-serif}
+.thing .where{font-size:13px;color:var(--muted);font-weight:700}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.chip{font-size:11.5px;font-weight:800;padding:1px 8px;border-radius:999px;background:#efe4d2;color:#5b4d42}
+.chip .sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}
+.chip.hid{background:#3b332d;color:#fff}
+.acts{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.act{display:flex;align-items:center;gap:10px;text-align:left;border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 11px;font-weight:800;font-size:14px;transition:border-color .15s,transform .1s}
+.act:hover{border-color:var(--ink)}
+.act:active{transform:scale(.98)}
+.act .vb{flex:none;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:2px 7px;border-radius:6px;background:#efe4d2;color:#6b5a4c;min-width:52px;text-align:center}
+.act .vb.move{background:#dde9fb;color:#2c5aa8}.act .vb.put{background:#e7f3dc;color:#3d7a26}.act .vb.take{background:#f2ece2;color:#6b5a4c}
+.act .vb.paint{background:#fbe3f0;color:#a83472}.act .vb.launch{background:#fdebd3;color:#a85a14}
+.hint{color:var(--muted);font-weight:700;font-size:14px}
+ol.plan{margin:0;padding-left:22px;font-weight:700;font-size:14px}
+ol.plan li{padding:2px 0}
+ol.plan li.bad{color:var(--bad)}
+ol.plan:empty::before{content:"No actions yet.";color:var(--muted);margin-left:-22px}
+.planbar{display:flex;gap:8px;margin-top:10px}
+.loops{display:flex;flex-direction:column;gap:7px}
+.loop{border-radius:12px;padding:8px 11px;display:flex;gap:10px;align-items:center;background:#f6eedf}
+.loop .lk{width:30px;height:30px;flex:none;border-radius:9px;display:flex;align-items:center;justify-content:center;background:#e2d3bb}
+.loop.found{background:var(--ok-soft)} .loop.found .lk{background:var(--ok)}
+.loop .t{font-weight:800;font-size:14.5px;line-height:1.2}
+.loop .s{font-size:12.5px;color:var(--muted);font-weight:700}
+.loop .hintbtn{margin-left:auto;border:none;background:none;color:var(--accent);font-weight:800;font-size:12.5px;padding:2px}
+.lawyers{font-size:12.5px;color:var(--muted);font-weight:700;margin-top:8px}
+.amend .tpl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:800;margin:8px 0}
+.amend select{font:inherit;font-weight:800;border:2px solid var(--line);border-radius:10px;padding:5px 8px;background:#fff;max-width:100%}
+.verdict{border-radius:12px;padding:9px 12px;font-weight:700;font-size:14px;margin-top:10px}
+.verdict.ok{background:var(--ok-soft);color:#1f6340}.verdict.bad{background:var(--bad-soft);color:#8d2020}.verdict.meh{background:var(--gold-soft);color:#6b4d12}
+details.manual summary{cursor:pointer;font:600 17px Fredoka,sans-serif;list-style:none;display:flex;align-items:center;gap:8px}
+details.manual summary::-webkit-details-marker{display:none}
+details.manual summary::after{content:"+";margin-left:auto;font-size:20px;color:var(--muted)}
+details.manual[open] summary::after{content:"–"}
+details.manual ul{margin:10px 0 0;padding-left:18px;font-weight:600;font-size:14px}
+details.manual li{margin:4px 0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;z-index:200;transition:transform .3s}
+.toast.show{transform:translateX(-50%) translateY(0)}
+dialog{border:none;border-radius:20px;padding:22px 24px;max-width:520px;width:calc(100% - 32px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(40,30,22,.45)}
+dialog h2{font-size:24px;margin-bottom:6px}
+dialog ol{padding-left:20px;font-weight:600}
+dialog li{margin:7px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <svg class="seal" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#c4532f"/><circle cx="32" cy="32" r="23" fill="none" stroke="#f8e1d6" stroke-width="2" stroke-dasharray="3 3"/><path d="M32 15v32M20 22h24M20 22l-6 12h12zM44 22l-6 12h12z" stroke="#fff" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M14 34a6 4 0 0012 0M38 34a6 4 0 0012 0" fill="#fff"/><path d="M24 48h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+    <h1>Tiny Loopholes</h1>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <button class="iconbtn" id="helpBtn" title="How to play">?</button>
+</header>
+
+<main>
+  <div class="boardwrap">
+    <div id="board">
+      <div id="mapHost"></div>
+      <div id="tokens"></div>
+      <div class="guardbadge">Guard's-eye view: hidden things are invisible</div>
+      <div class="overlay" id="ovBust"><div class="ocard" id="bustCard"></div></div>
+      <div class="overlay" id="ovWin"><div class="ocard" id="winCard"></div></div>
+    </div>
+    <div class="boardbar">
+      <button class="pill" id="guardBtn" title="See the kingdom the way the guards do">Guard's-eye view</button>
+      <span class="spacer"></span>
+      <button class="pill" id="undoBtn">Undo</button>
+      <button class="pill" id="resetBtn">Start over</button>
+    </div>
+  </div>
+
+  <aside>
+    <section class="card">
+      <h2>Mission <span class="count" id="dayLbl"></span></h2>
+      <div class="mission" id="mission"></div>
+      <div class="budget" id="budget"></div>
+    </section>
+    <section class="card">
+      <h2>Today's laws</h2>
+      <ol class="laws" id="laws"></ol>
+    </section>
+    <section class="card" id="selCard"></section>
+    <section class="card">
+      <h2>Your plan</h2>
+      <ol class="plan" id="plan"></ol>
+    </section>
+    <section class="card">
+      <h2>Loopholes <span class="count" id="loopCount"></span></h2>
+      <div class="loops" id="loops"></div>
+      <div class="lawyers" id="lawyers"></div>
+    </section>
+    <section class="card amend" id="amendCard"></section>
+    <details class="card manual">
+      <summary>The guards' rulebook</summary>
+      <ul id="manual"></ul>
+    </details>
+  </aside>
+</main>
+
+<dialog id="help">
+  <h2>How to play</h2>
+  <p>Every day the kingdom has a new set of laws, and a mission that seems to break them.</p>
+  <ol>
+    <li><b>Tap anything</b> on the map to see what it can do: move, carry, hide, paint or launch.</li>
+    <li>Every action costs one of your <b>action pips</b>. Run out and you're stuck.</li>
+    <li>The <b>guards check every law after every action</b>, but only against what they can <i>see</i>. Break a law in plain sight and you're <b>BUSTED</b>.</li>
+    <li>Complete the mission legally and you've found a <b>loophole</b>. Most kingdoms hide several, so find them all.</li>
+    <li>Found one? <b>Propose an amendment</b> that closes it, without making the mission impossible.</li>
+  </ol>
+  <div style="text-align:right;margin-top:12px"><button class="btn" id="helpClose">Let me in</button></div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   KINGDOMS (data)
+   things: holders have hold:{cap,max,hides}; movers have walk:'walk'|'wheels'|'boat';
+   paint pots have paint:color; catapults have launch:{max,to:[placeIds]}.
+   trick: a label recorded when this thing/route is used — families of
+   solutions are the minimal sets of tricks that complete the mission.
+   ===================================================================== */
+const KINGDOMS = [
+{
+  id: "k1", day: 1, title: "The Apple Embargo", level: "Easy",
+  mission: "Get the <b>Apple</b> into the <b>Castle</b>.",
+  flavor: "The Queen wants a snack. The kingdom's laws have other ideas.",
+  budget: 6,
+  places: [
+    { id: "orchard", name: "Orchard", x: 165, y: 255, art: "orchard" },
+    { id: "village", name: "Village", x: 515, y: 245, art: "village" },
+    { id: "castle",  name: "Castle",  x: 845, y: 235, art: "castle", tags: ["building"] },
+  ],
+  water: [{ d: "M352 -20 C 318 120, 382 250, 348 380 S 330 540, 360 640", w: 70 }],
+  routes: [
+    { id: "bridge", a: "orchard", b: "village", type: "bridge", name: "Bridge", modes: ["walk", "wheels"], deck: [352, 250] },
+    { id: "ferry",  a: "orchard", b: "village", type: "river",  name: "Ferry",  modes: ["boat"], via: [352, 500], trick: "Ferry" },
+    { id: "road",   a: "village", b: "castle",  type: "road",   name: "Castle Road", modes: ["walk", "wheels"] },
+  ],
+  things: [
+    { id: "apple",  name: "Apple",  art: "apple",  color: "red",   tags: ["food"], size: 1, at: "orchard" },
+    { id: "basket", name: "Basket", art: "basket", color: "brown", tags: ["container"], size: 2, hold: { cap: 1, max: 1, hides: true }, trick: "Basket", at: "orchard" },
+    { id: "goat",   name: "Goat",   art: "goat",   color: "white", tags: ["animal"], size: 2, walk: "walk", hold: { cap: 1, max: 2 }, at: "orchard" },
+    { id: "paint",  name: "Blue paint", art: "paint", color: "blue", tags: ["tool"], size: 1, paint: "blue", fixed: true, paintable: false, trick: "Blue paint", at: "orchard" },
+    { id: "boat",   name: "Boat",   art: "boat",   color: "brown", tags: ["vehicle", "boat"], size: 3, walk: "boat", hold: { cap: 2, max: 2 }, at: "orchard" },
+    { id: "cart",   name: "Cart",   art: "cart",   color: "brown", tags: ["vehicle", "cart"], size: 3, walk: "wheels", hold: { cap: 2, max: 2 }, at: "village" },
+    { id: "mira",   name: "Mira",   art: "person", color: "yellow", tags: ["person"], size: 2, walk: "walk", hold: { cap: 1, max: 2 }, proper: true, at: "village" },
+  ],
+  laws: [
+    { k: "cross", route: "bridge", f: { color: "red" } },
+    { k: "in", placeTag: "building", f: { tag: "animal" } },
+    { k: "carry", v: { tag: "cart" }, need: { anyTag: ["person", "animal"], label: "a passenger" } },
+  ],
+  goal: [{ thing: "apple", place: "castle" }],
+  names: {
+    "Ferry":      ["The Ferry Gambit", "Law 1 only watches the Bridge. Boats never touch it."],
+    "Basket":     ["The Picnic Smuggler", "Guards can't see inside a closed basket, so officially nothing red crossed."],
+    "Blue paint": ["Feeling Blue", "A blue apple is still an apple. It just isn't a red thing any more."],
+  },
+},
+{
+  id: "k2", day: 2, title: "Bijou's Birthday", level: "Medium",
+  mission: "Get <b>Bijou</b> the goat into the <b>Castle</b>.",
+  flavor: "The Princess wants her goat at her birthday party. Palace rules say no.",
+  budget: 7,
+  places: [
+    { id: "farm",   name: "Farm",   x: 160, y: 270, art: "farm" },
+    { id: "town",   name: "Town",   x: 535, y: 250, art: "town" },
+    { id: "castle", name: "Castle", x: 850, y: 225, art: "castle", tags: ["building"] },
+  ],
+  water: [
+    { d: "M335 -20 C 300 140, 372 260, 330 400 S 318 560, 345 640", w: 64 },
+    { d: "M985 70 C 905 40, 760 60, 700 120 C 660 170, 690 330, 760 380 C 840 430, 960 410, 1010 380", w: 46 },
+  ],
+  routes: [
+    { id: "bridge", a: "farm", b: "town",   type: "bridge", name: "Bridge", modes: ["walk", "wheels"], deck: [336, 262] },
+    { id: "gate",   a: "town", b: "castle", type: "gate",   name: "Castle Gate", modes: ["walk", "wheels"], deck: [690, 238] },
+    { id: "moat",   a: "town", b: "castle", type: "moat",   name: "Moat", modes: ["boat"], via: [700, 470], trick: "Moat" },
+  ],
+  things: [
+    { id: "bijou",  name: "Bijou",  art: "goat",   color: "white", tags: ["animal"], size: 2, walk: "walk", hold: { cap: 1, max: 1 }, proper: true, at: "farm" },
+    { id: "arjun",  name: "Arjun",  art: "person", color: "green", tags: ["person"], size: 2, walk: "walk", hold: { cap: 1, max: 2 }, proper: true, at: "farm" },
+    { id: "cart",   name: "Cart",   art: "cart",   color: "brown", tags: ["vehicle", "cart"], size: 4, walk: "wheels", hold: { cap: 2, max: 3 }, at: "farm" },
+    { id: "crate",  name: "Crate",  art: "crate",  color: "brown", tags: ["container"], size: 3, hold: { cap: 1, max: 2, hides: true }, trick: "Crate", at: "farm" },
+    { id: "cloak",  name: "Cloak",  art: "cloak",  color: "purple", tags: ["clothing", "person"], size: 2, hold: { cap: 1, max: 2, hides: true }, trick: "Cloak", at: "town", looks: "a person" },
+    { id: "cake",   name: "Giant cake", art: "cake", color: "pink", tags: ["food"], size: 3, hold: { cap: 1, max: 2, hides: true }, trick: "Cake", at: "town", looks: "dessert" },
+    { id: "boat",   name: "Boat",   art: "boat",   color: "brown", tags: ["vehicle", "boat"], size: 3, walk: "boat", hold: { cap: 1, max: 3 }, at: "town" },
+  ],
+  laws: [
+    { k: "in", placeTag: "building", f: { tag: "animal" } },
+    { k: "cross", route: "gate", f: { tag: "container" } },
+    { k: "carry", v: { tag: "cart" }, need: { anyTag: ["person", "animal"], label: "a passenger" } },
+    { k: "limit", route: "bridge", n: 1 },
+    { k: "cross", route: "moat", f: { tag: "person" } },
+  ],
+  goal: [{ thing: "bijou", place: "castle" }],
+  names: {
+    "Cake+Moat":  ["Let Them Float Cake", "A cake isn't a container and it isn't a person. The moat has no rules about dessert."],
+    "Cloak":      ["The Royal Guest", "A cloak looks like a person, so Bijou walked in as a 'guest', not an animal."],
+    "Cake":       ["Surprise Party", "Containers are banned at the Gate. A cake isn't a container. It's dessert."],
+    "Crate+Moat": ["The Water Gate", "Law 2 guards the Castle Gate. The moat doesn't have one."],
+  },
+},
+{
+  id: "k3", day: 3, title: "The Blue Court", level: "Hard",
+  mission: "Get the <b>Apple</b> into the <b>Castle</b>, and it must still be <b>red</b>.",
+  flavor: "The Queen only eats red apples. Her court only allows blue things.",
+  budget: 8, slot: 82,
+  places: [
+    { id: "orchard", name: "Orchard", x: 135, y: 230, art: "orchard" },
+    { id: "village", name: "Village", x: 470, y: 170, art: "village" },
+    { id: "market",  name: "Market",  x: 575, y: 410, art: "market" },
+    { id: "castle",  name: "Castle",  x: 860, y: 240, art: "castle", tags: ["building"] },
+  ],
+  water: [{ d: "M300 -20 C 262 100, 318 200, 280 300 C 250 380, 230 470, 250 640", w: 60 }],
+  routes: [
+    { id: "bridge", a: "orchard", b: "village", type: "bridge", name: "Bridge", modes: ["walk", "wheels"], deck: [286, 228] },
+    { id: "lane",   a: "village", b: "market",  type: "road",   name: "Lane", modes: ["walk", "wheels"] },
+    { id: "tunnel", a: "orchard", b: "market",  type: "tunnel", name: "Old Tunnel", modes: ["walk"], via: [300, 520], trick: "Tunnel" },
+    { id: "gate",   a: "market",  b: "castle",  type: "gate",   name: "Castle Gate", modes: ["walk", "wheels"], deck: [735, 315] },
+  ],
+  things: [
+    { id: "apple",  name: "Apple",  art: "apple",  color: "red",   tags: ["food"], size: 1, at: "orchard" },
+    { id: "basket", name: "Basket", art: "basket", color: "brown", tags: ["container"], size: 2, hold: { cap: 1, max: 1, hides: true }, trick: "Basket", at: "orchard" },
+    { id: "goat",   name: "Goat",   art: "goat",   color: "white", tags: ["animal"], size: 2, walk: "walk", hold: { cap: 1, max: 2 }, at: "orchard" },
+    { id: "paint",  name: "Blue paint", art: "paint", color: "blue", tags: ["tool"], size: 1, paint: "blue", paintable: false, trick: "Blue paint", at: "village" },
+    { id: "mira",   name: "Mira",   art: "person", color: "blue", tags: ["person"], size: 2, walk: "walk", hold: { cap: 1, max: 2 }, proper: true, at: "village" },
+    { id: "jar",    name: "Blue jar", art: "jar", color: "blue", tags: ["container"], size: 1, hold: { cap: 1, max: 1, hides: true }, trick: "Blue jar", at: "market" },
+    { id: "cat",    name: "Catapult", art: "catapult", color: "brown", tags: ["machine"], size: 3, fixed: true, paintable: false, launch: { max: 2, to: ["castle"] }, at: "market" },
+  ],
+  laws: [
+    { k: "cross", route: "bridge", f: { color: "red" } },
+    { k: "in", place: "castle", f: { notColor: "blue" } },
+    { k: "ban", act: "paint", place: "village" },
+    { k: "cross", route: "tunnel", f: { tag: "animal" } },
+  ],
+  goal: [{ thing: "apple", place: "castle", color: "red" }],
+  names: {
+    "Blue jar+Tunnel":          ["The Mole Run", "The Tunnel bans animals, not apples. Then the jar keeps the Court blue."],
+    "Basket+Blue jar":          ["Double Wrapped", "Hidden in the basket for the Bridge, then in the blue jar for the Court."],
+    "Basket+Blue paint+Tunnel": ["Paint Job", "Painting is banned in the Village, not paint. So the paint went for a walk."],
+    "Blue jar":                 ["The Long Way Round", "One blue jar beats both laws: nothing red is seen, and everything seen is blue."],
+  },
+},
+];
+
+/* =====================================================================
+   ENGINE
+   State = Int16Array: [loc × NT][colorIdx × NT][counter × NL]
+   loc < 100 → place index; loc ≥ 100 → inside thing (loc-100)
+   ===================================================================== */
+const COLORS = {
+  red: "#e0483f", blue: "#3b74e8", brown: "#a8723f", white: "#f6f2e9", yellow: "#f2c443",
+  purple: "#8a59d1", green: "#4aa64c", grey: "#8b9098", gold: "#e3ad2b", pink: "#ef7fb0",
+};
+const TAG_PLURAL = { animal: "animals", food: "food", container: "containers", person: "people", vehicle: "vehicles", cart: "carts", boat: "boats", clothing: "clothes", machine: "machines", tool: "tools" };
+const TAG_SINGULAR = { animal: "animal", food: "food", container: "container", person: "person", vehicle: "vehicle", cart: "cart", boat: "boat", clothing: "clothing", machine: "machine", tool: "tool" };
+const H = 100;
+
+function compile(K, amendments = []) {
+  const W = { K, places: K.places, routes: K.routes, things: K.things, budget: K.budget, goal: K.goal };
+  W.laws = K.laws.map(l => ({ ...l })).concat(amendments.map(l => ({ ...l, amend: true })));
+  W.pi = {}; K.places.forEach((p, i) => (W.pi[p.id] = i));
+  W.ti = {}; K.things.forEach((t, i) => (W.ti[t.id] = i));
+  W.NT = K.things.length; W.NL = W.laws.length;
+  W.colors = Object.keys(COLORS);
+  W.tricks = [];
+  for (const t of K.things) if (t.trick && !W.tricks.includes(t.trick)) W.tricks.push(t.trick);
+  for (const r of K.routes) if (r.trick && !W.tricks.includes(r.trick)) W.tricks.push(r.trick);
+  W.bit = {}; W.tricks.forEach((t, i) => (W.bit[t] = 1 << i));
+  W.holders = []; K.things.forEach((t, i) => t.hold && W.holders.push(i));
+  return W;
+}
+
+function initState(W) {
+  const s = new Int16Array(2 * W.NT + W.NL);
+  W.things.forEach((t, i) => {
+    s[i] = t.at in W.pi ? W.pi[t.at] : H + W.ti[t.at];
+    s[W.NT + i] = W.colors.indexOf(t.color);
+  });
+  return s;
+}
+const keyOf = s => String.fromCharCode.apply(null, s);
+const colorOf = (W, s, t) => W.colors[s[W.NT + t]];
+function placeOf(s, t) { let l = s[t]; while (l >= H) l = s[l - H]; return l; }
+function depthOf(s, t) { let d = 0, l = s[t]; while (l >= H) { d++; l = s[l - H]; } return d; }
+function isHidden(W, s, t) { let l = s[t]; while (l >= H) { const h = l - H; if (W.things[h].hold.hides) return true; l = s[h]; } return false; }
+function kidsOf(W, s, h) { const r = []; for (let i = 0; i < W.NT; i++) if (s[i] === H + h) r.push(i); return r; }
+function subtree(W, s, m) { const r = [m]; for (let i = 0; i < r.length; i++) for (const c of kidsOf(W, s, r[i])) r.push(c); return r; }
+function isInside(s, a, b) { let l = s[a]; while (l >= H) { if (l - H === b) return true; l = s[l - H]; } return false; } // a inside b?
+
+/* every physically possible action (laws are NOT checked here) */
+function actionsFor(W, s) {
+  const A = [], T = W.things, NT = W.NT;
+  const dep = [], plc = [], hid = [];
+  for (let i = 0; i < NT; i++) { dep[i] = depthOf(s, i); plc[i] = placeOf(s, i); hid[i] = isHidden(W, s, i); }
+  const kidCount = new Array(NT).fill(0);
+  for (let i = 0; i < NT; i++) if (s[i] >= H) kidCount[s[i] - H]++;
+  for (let x = 0; x < NT; x++) {
+    const X = T[x];
+    if (!X.fixed && dep[x] <= 1) {
+      for (const h of W.holders) {
+        if (h === x || s[x] === H + h || plc[h] !== plc[x] || dep[h] > 1) continue;
+        if (dep[h] === 1 && hid[h]) continue;
+        const Hd = T[h].hold;
+        if ((X.size || 1) > Hd.max || kidCount[h] >= Hd.cap) continue;
+        if (isInside(s, h, x)) continue;
+        A.push({ t: "put", x, h });
+      }
+    }
+    if (!X.fixed && dep[x] === 1) A.push({ t: "take", x });
+    if (X.walk && dep[x] === 0) {
+      W.routes.forEach((r, ri) => {
+        if (!r.modes.includes(X.walk)) return;
+        const a = W.pi[r.a], b = W.pi[r.b];
+        if (a === plc[x]) A.push({ t: "move", x, r: ri, to: b });
+        else if (b === plc[x] && !r.oneWay) A.push({ t: "move", x, r: ri, to: a });
+      });
+    }
+    if (X.paint && dep[x] <= 1 && !hid[x]) {
+      const ci = W.colors.indexOf(X.paint);
+      for (let y = 0; y < NT; y++) {
+        const Y = T[y];
+        if (y === x || Y.fixed || Y.paintable === false || dep[y] > 1 || hid[y] || plc[y] !== plc[x] || s[NT + y] === ci) continue;
+        A.push({ t: "paint", x: y, tool: x });
+      }
+    }
+    if (X.launch && dep[x] === 0) {
+      for (let y = 0; y < NT; y++) {
+        const Y = T[y];
+        if (y === x || Y.fixed || dep[y] !== 0 || plc[y] !== plc[x] || (Y.size || 1) > X.launch.max) continue;
+        for (const to of X.launch.to) { const pi = W.pi[to]; if (pi !== plc[x]) A.push({ t: "launch", x: y, tool: x, to: pi }); }
+      }
+    }
+  }
+  return A;
+}
+const actKey = a => [a.t, a.x, a.h ?? "", a.r ?? "", a.to ?? "", a.tool ?? ""].join(":");
+
+function applyAct(W, s, a) {
+  const n = s.slice(), ev = { a, route: null, travellers: null };
+  switch (a.t) {
+    case "put": n[a.x] = H + a.h; break;
+    case "take": n[a.x] = placeOf(s, a.x); break;
+    case "move":
+      n[a.x] = a.to; ev.route = W.routes[a.r];
+      ev.travellers = subtree(W, n, a.x).filter(t => !isHidden(W, n, t));
+      break;
+    case "paint": n[W.NT + a.x] = W.colors.indexOf(W.things[a.tool].paint); break;
+    case "launch": n[a.x] = a.to; break;
+  }
+  W.laws.forEach((L, i) => { if (L.k === "limit" && a.t === "move" && ev.route.type === L.route) n[2 * W.NT + i]++; });
+  return { s: n, ev };
+}
+
+function matches(W, s, f, t) {
+  const T = W.things[t];
+  if (f.any) return true;
+  if (f.color && colorOf(W, s, t) !== f.color) return false;
+  if (f.notColor && colorOf(W, s, t) === f.notColor) return false;
+  if (f.tag && !T.tags.includes(f.tag)) return false;
+  if (f.anyTag && !f.anyTag.some(g => T.tags.includes(g))) return false;
+  return true;
+}
+function placeHits(W, L, p) { const P = W.places[p]; return L.place ? P.id === L.place : (P.tags || []).includes(L.placeTag); }
+
+/* laws broken by the state after an action (ev may be null for "at dawn") */
+function violations(W, s, ev) {
+  const out = [], a = ev && ev.a;
+  W.laws.forEach((L, i) => {
+    switch (L.k) {
+      case "cross":
+        if (ev && ev.route && ev.route.type === L.route)
+          for (const t of ev.travellers) if (matches(W, s, L.f, t)) { out.push({ law: i, t }); break; }
+        break;
+      case "in":
+        for (let t = 0; t < W.NT; t++) {
+          if (W.things[t].fixed && !W.things[t].walk && L.f.notColor) continue; // scenery ignores colour laws
+          if (!isHidden(W, s, t) && placeHits(W, L, placeOf(s, t)) && matches(W, s, L.f, t)) { out.push({ law: i, t }); break; }
+        }
+        break;
+      case "carry":
+        if (a && a.t === "move" && matches(W, s, L.v, a.x)) {
+          if (!ev.travellers.some(t => t !== a.x && matches(W, s, L.need, t))) out.push({ law: i, t: a.x });
+        }
+        break;
+      case "limit":
+        if (s[2 * W.NT + i] > L.n) out.push({ law: i, t: a.x });
+        break;
+      case "ban":
+        if (a && a.t === L.act) {
+          const p = a.t === "launch" ? a.to : a.t === "paint" ? placeOf(s, a.tool) : placeOf(s, a.x);
+          if (W.places[p].id === L.place) out.push({ law: i, t: a.x });
+        }
+        break;
+    }
+  });
+  return out;
+}
+function goalMet(W, s) {
+  return W.goal.every(g => { const t = W.ti[g.thing]; return placeOf(s, t) === W.pi[g.place] && (!g.color || colorOf(W, s, t) === g.color); });
+}
+function trickOf(W, a) {
+  let lab = null;
+  if (a.t === "put") lab = W.things[a.h].trick;
+  else if (a.t === "paint" || a.t === "launch") lab = W.things[a.tool].trick;
+  else if (a.t === "move") lab = W.routes[a.r].trick || W.things[a.x].trick;
+  return lab ? W.bit[lab] : 0;
+}
+const maskLabels = (W, m) => W.tricks.filter(t => m & W.bit[t]);
+const maskKey = (W, m) => maskLabels(W, m).slice().sort().join("+");
+const popcount = m => { let c = 0; while (m) { c += m & 1; m >>= 1; } return c; };
+
+/* ---------- the royal lawyers (solver) ----------
+   BFS over (state, trick-mask). For each mask that reaches the goal we keep
+   the shortest plan. Families = masks with no strict subset that also wins. */
+function solve(W, maxDepth = W.budget) {
+  const t0 = performance.now();
+  const s0 = initState(W);
+  if (violations(W, s0, null).length) return { families: [], broken: true, nodes: 0, ms: 0 };
+  let frontier = [{ s: s0, m: 0, a: null, p: null }];
+  const seen = new Set([keyOf(s0) + "#0"]);
+  const wins = new Map();
+  let nodes = 0;
+  for (let d = 1; d <= maxDepth && frontier.length; d++) {
+    const next = [];
+    for (const node of frontier) {
+      for (const a of actionsFor(W, node.s)) {
+        const r = applyAct(W, node.s, a);
+        if (violations(W, r.s, r.ev).length) continue;
+        const m = node.m | trickOf(W, a);
+        nodes++;
+        if (goalMet(W, r.s)) { if (!wins.has(m)) wins.set(m, { len: d, last: node, a }); continue; }
+        const k = keyOf(r.s) + "#" + m;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        next.push({ s: r.s, m, a, p: node });
+      }
+    }
+    frontier = next;
+  }
+  // a trick set is its own loophole unless a smaller set wins in as few (or fewer) actions
+  const masks = [...wins.keys()];
+  const fams = masks.filter(m => !masks.some(o => o !== m && (o & m) === o && wins.get(o).len <= wins.get(m).len))
+    .map(m => {
+      const w = wins.get(m), plan = [w.a];
+      for (let n = w.last; n && n.a; n = n.p) plan.unshift(n.a);
+      return { mask: m, key: maskKey(W, m), labels: maskLabels(W, m), len: w.len, plan };
+    })
+    .sort((a, b) => a.len - b.len || a.key.localeCompare(b.key));
+  return { families: fams, wins: masks.length, nodes, ms: Math.round(performance.now() - t0), broken: false };
+}
+
+/* replay a plan from dawn; returns true if legal and it reaches the goal */
+function planWins(W, plan) {
+  let s = initState(W);
+  for (const a of plan) {
+    if (!actionsFor(W, s).some(b => actKey(b) === actKey(a))) return false;
+    const r = applyAct(W, s, a);
+    if (violations(W, r.s, r.ev).length) return false;
+    s = r.s;
+    if (goalMet(W, s)) return true;
+  }
+  return false;
+}
+/* which family does a winning plan belong to? strip unnecessary actions first */
+function classify(W, plan, families) {
+  let p = plan.slice(), changed = true;
+  while (changed) {
+    changed = false;
+    for (let i = 0; i < p.length; i++) {
+      const q = p.slice(0, i).concat(p.slice(i + 1));
+      if (planWins(W, q)) { p = q; changed = true; break; }
+    }
+  }
+  const m = p.reduce((acc, a) => acc | trickOf(W, a), 0);
+  let best = null;
+  for (const f of families) if ((f.mask & m) === f.mask && (!best || popcount(f.mask) > popcount(best.mask))) best = f;
+  return best || { mask: m, key: maskKey(W, m), labels: maskLabels(W, m), len: p.length, plan: p };
+}
+
+/* ---------- words ---------- */
+const the = t => (t.proper ? t.name : "the " + t.name);
+const The = t => (t.proper ? t.name : "The " + t.name);
+function fPhrase(f) {
+  if (f.label) return f.label;
+  if (f.any) return "anything";
+  if (f.color) return f.color + " things";
+  if (f.notColor) return "non-" + f.notColor + " things";
+  if (f.tag) return TAG_PLURAL[f.tag] || f.tag;
+  return "things";
+}
+function routeName(W, type) { const r = W.routes.find(r => r.type === type); return r ? r.name : type; }
+function lawText(W, L) {
+  const placeName = L.place ? "the " + W.places[W.pi[L.place]].name : (L.placeTag === "building" ? "buildings" : L.placeTag);
+  switch (L.k) {
+    case "cross": return `No ${fPhrase(L.f)} may cross the ${routeName(W, L.route)}.`;
+    case "in": return L.f.notColor ? `Only ${L.f.notColor} things are allowed in ${placeName}.` : `No ${fPhrase(L.f)} allowed in ${placeName}.`;
+    case "carry": return `Every ${TAG_SINGULAR[L.v.tag] || L.v.tag} must carry ${L.need.label || fPhrase(L.need)} whenever it moves.`;
+    case "limit": return `The ${routeName(W, L.route)} may be crossed only ${L.n === 1 ? "once" : L.n === 2 ? "twice" : L.n + " times"} per day.`;
+    case "ban": return L.act === "paint" ? `No painting in ${placeName}.` : `Nothing may be launched into ${placeName}.`;
+  }
+  return "?";
+}
+function holderKind(T) {
+  if (T.tags.includes("clothing")) return "clothing";
+  if (T.tags.includes("container") || (T.hold && T.hold.hides)) return "container";
+  if (T.tags.includes("vehicle")) return "vehicle";
+  return "creature";
+}
+function actText(W, s, a) {
+  const T = W.things, X = T[a.x];
+  switch (a.t) {
+    case "put": {
+      const Hh = T[a.h], k = holderKind(Hh);
+      if (k === "clothing") return `Dress ${the(X)} in ${the(Hh)}`;
+      if (k === "container") return `Put ${the(X)} in ${the(Hh)}`;
+      if (k === "vehicle") return `Load ${the(X)} onto ${the(Hh)}`;
+      return `Give ${the(X)} to ${the(Hh)}`;
+    }
+    case "take": {
+      const Hh = T[s[a.x] - H], k = holderKind(Hh);
+      return k === "container" || k === "clothing" ? `Take ${the(X)} out of ${the(Hh)}` : `Take ${the(X)} off ${the(Hh)}`;
+    }
+    case "move": return `${The(X)} goes to the ${W.places[a.to].name} by the ${W.routes[a.r].name}`;
+    case "paint": return `Paint ${the(X)} ${T[a.tool].paint}`;
+    case "launch": return `Launch ${the(X)} into the ${W.places[a.to].name}`;
+  }
+}
+const VERB = { put: "put", take: "take", move: "move", paint: "paint", launch: "launch" };
+
+/* =====================================================================
+   ART (inline SVG)
+   ===================================================================== */
+function shade(hex, k) { // k<0 darker, k>0 lighter
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k)));
+  return "#" + ((1 << 24) | (f(r) << 16) | (f(g) << 8) | f(b)).toString(16).slice(1);
+}
+function icon(art, colorName) {
+  const c = COLORS[colorName] || "#ccc", d = shade(c, -0.35), l = shade(c, 0.35);
+  const O = `stroke="#3a2c22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"`;
+  let b = "";
+  switch (art) {
+    case "apple":
+      b = `<path d="M32 20c-7-6-20-4-22 9-2 14 8 27 15 27 3 0 5-1.6 7-1.6s4 1.6 7 1.6c7 0 17-13 15-27-2-13-15-15-22-9z" fill="${c}" ${O}/>
+        <path d="M32 21c0-6 2-10 6-12" stroke="#5c3b1e" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M36 15c5-6 13-5 15-2-3 5-10 7-15 2z" fill="#5fae45" ${O}/>
+        <ellipse cx="21" cy="31" rx="4" ry="7" fill="#fff" opacity=".5" transform="rotate(18 21 31)"/>`; break;
+    case "basket":
+      b = `<path d="M17 30c0-17 30-17 30 0" fill="none" stroke="#3a2c22" stroke-width="6" stroke-linecap="round"/>
+        <path d="M17 30c0-17 30-17 30 0" fill="none" stroke="${l}" stroke-width="3" stroke-linecap="round"/>
+        <path d="M9 29h46l-6 24H15z" fill="${c}" ${O}/>
+        <path d="M12 37h40M13.5 45h37M21 29l3 24M32 29v24M43 29l-3 24" stroke="${d}" stroke-width="2" fill="none"/>
+        <rect x="7" y="26" width="50" height="6" rx="3" fill="${l}" ${O}/>`; break;
+    case "crate":
+      b = `<rect x="9" y="12" width="46" height="42" rx="3" fill="${c}" ${O}/>
+        <path d="M9 26h46M9 40h46" stroke="${d}" stroke-width="2.4"/>
+        <path d="M12 15l40 36M52 15L12 51" stroke="${d}" stroke-width="3"/>
+        <rect x="9" y="12" width="46" height="42" rx="3" fill="none" ${O}/>`; break;
+    case "goat":
+      b = `<path d="M19 47v8M27 48v8M40 48v8M47 46v8" stroke="#3a2c22" stroke-width="3.4" stroke-linecap="round"/>
+        <ellipse cx="32" cy="38" rx="19" ry="12" fill="${c}" ${O}/>
+        <path d="M14 34c-4-2-6 1-5 4" fill="none" stroke="#3a2c22" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M44 22c-1-7 3-12 8-12M48 22c1-6 6-9 9-7" fill="none" stroke="#7a6248" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M41 24c0-5 5-7 9-6s8 5 8 10c0 4-3 7-7 7-6 0-10-5-10-11z" fill="${c}" ${O}/>
+        <path d="M51 34c0 5-1 8-3 9" stroke="#3a2c22" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <path d="M40 23c-4-1-7 1-8 3 3 1 6 0 8-3z" fill="${l}" ${O}/>
+        <circle cx="50" cy="25" r="1.8" fill="#3a2c22"/><ellipse cx="25" cy="34" rx="7" ry="4" fill="#fff" opacity=".35"/>`; break;
+    case "cart":
+      b = `<path d="M48 30l10-8" stroke="#3a2c22" stroke-width="3" stroke-linecap="round"/>
+        <path d="M8 22h42l-3 18H11z" fill="${c}" ${O}/>
+        <path d="M10 29h39M22 22v18M36 22v18" stroke="${d}" stroke-width="2"/>
+        <circle cx="19" cy="45" r="8" fill="#6d4c2f" ${O}/><circle cx="19" cy="45" r="2.5" fill="#e8d3b0"/>
+        <circle cx="40" cy="45" r="8" fill="#6d4c2f" ${O}/><circle cx="40" cy="45" r="2.5" fill="#e8d3b0"/>`; break;
+    case "boat":
+      b = `<path d="M33 9v31" stroke="#3a2c22" stroke-width="3" stroke-linecap="round"/>
+        <path d="M35 11c9 6 15 15 16 26H35z" fill="#fffaf0" ${O}/>
+        <path d="M31 15c-6 6-10 13-11 22h11z" fill="#f2e6cf" ${O}/>
+        <path d="M6 39h52l-8 14H15z" fill="${c}" ${O}/>
+        <path d="M10 45h46" stroke="${d}" stroke-width="2"/>
+        <path d="M4 56c5-3 9-3 14 0s9 3 14 0 9-3 14 0 9 3 14 0" stroke="#5aa6e0" stroke-width="2.5" fill="none" stroke-linecap="round"/>`; break;
+    case "paint":
+      b = `<path d="M17 22c0-12 30-12 30 0" fill="none" stroke="#3a2c22" stroke-width="2.5"/>
+        <path d="M14 22h36l-4 31H18z" fill="#c9ced6" ${O}/>
+        <ellipse cx="32" cy="22" rx="18" ry="5" fill="${c}" ${O}/>
+        <path d="M22 24c0 6 0 10 2.5 10S27 30 27 25M37 25c0 9 1 14 3 14s3-5 3-14" fill="${c}" stroke="#3a2c22" stroke-width="1.6"/>
+        <path d="M18 46h28" stroke="#9aa1ab" stroke-width="2"/>`; break;
+    case "person":
+      b = `<path d="M14 58c0-15 8-24 18-24s18 9 18 24z" fill="${c}" ${O}/>
+        <path d="M26 35l6 8 6-8" fill="none" stroke="${d}" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="32" cy="22" r="11" fill="#e9b88f" ${O}/>
+        <path d="M21 21c0-8 5-12 11-12s11 4 11 11c-4-1-8-4-10-7-3 4-7 7-12 8z" fill="#3b2a20"/>
+        <circle cx="28" cy="24" r="1.5" fill="#3a2c22"/><circle cx="36" cy="24" r="1.5" fill="#3a2c22"/>
+        <path d="M29 28c2 1.5 4 1.5 6 0" stroke="#3a2c22" stroke-width="1.6" fill="none" stroke-linecap="round"/>`; break;
+    case "cloak":
+      b = `<path d="M32 7c-10 0-15 8-15 17 0 10-5 24-8 32h46c-3-8-8-22-8-32 0-9-5-17-15-17z" fill="${c}" ${O}/>
+        <path d="M32 13c-6 0-9 5-9 11 0 4 4 8 9 8s9-4 9-8c0-6-3-11-9-11z" fill="#2c2028"/>
+        <path d="M32 32v24" stroke="${d}" stroke-width="2.4"/>
+        <circle cx="29" cy="24" r="1.6" fill="#ffd36b"/><circle cx="35" cy="24" r="1.6" fill="#ffd36b"/>
+        <path d="M22 40c-3 6-5 12-6 16M42 40c3 6 5 12 6 16" stroke="${l}" stroke-width="2" fill="none" opacity=".6"/>`; break;
+    case "catapult":
+      b = `<path d="M10 46h44" stroke="#3a2c22" stroke-width="7" stroke-linecap="round"/>
+        <path d="M10 46h44" stroke="${c}" stroke-width="4" stroke-linecap="round"/>
+        <path d="M22 46l9-18 9 18" fill="none" stroke="#3a2c22" stroke-width="6" stroke-linejoin="round"/>
+        <path d="M22 46l9-18 9 18" fill="none" stroke="${l}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M31 30L13 14" stroke="#3a2c22" stroke-width="6" stroke-linecap="round"/>
+        <path d="M31 30L13 14" stroke="${c}" stroke-width="3" stroke-linecap="round"/>
+        <path d="M6 13c1-6 10-7 12-2l-3 6c-4 1-9-1-9-4z" fill="${d}" ${O}/>
+        <circle cx="18" cy="50" r="6" fill="#6d4c2f" ${O}/><circle cx="46" cy="50" r="6" fill="#6d4c2f" ${O}/>`; break;
+    case "cake":
+      b = `<path d="M9 36h46v16a3 3 0 01-3 3H12a3 3 0 01-3-3z" fill="${c}" ${O}/>
+        <path d="M14 22h36v14H14z" fill="${l}" ${O}/>
+        <path d="M9 36c4 5 8 5 11.5 0s8 5 11.5 0 8 5 11.5 0 8 5 11.5 0" fill="#fffaf0" ${O}/>
+        <path d="M14 22c3 4 6 4 9 0s6 4 9 0 6 4 9 0 6 4 9 0" fill="#fffaf0" ${O}/>
+        <path d="M32 21v-9" stroke="#3a2c22" stroke-width="2.2"/><path d="M32 4c3 3 3 6 0 7-3-1-3-4 0-7z" fill="#f2a83b"/>
+        <circle cx="20" cy="46" r="2" fill="#e0483f"/><circle cx="32" cy="48" r="2" fill="#3b74e8"/><circle cx="44" cy="46" r="2" fill="#4aa64c"/>`; break;
+    case "jar":
+      b = `<path d="M22 12h20v6c7 3 11 10 11 19 0 11-9 18-21 18S11 48 11 37c0-9 4-16 11-19z" fill="${c}" ${O}/>
+        <rect x="19" y="7" width="26" height="8" rx="3" fill="${d}" ${O}/>
+        <path d="M14 34c6 3 30 3 36 0" stroke="${l}" stroke-width="3" fill="none"/>
+        <ellipse cx="22" cy="30" rx="3" ry="6" fill="#fff" opacity=".4"/>`; break;
+    default:
+      b = `<circle cx="32" cy="32" r="20" fill="${c}" ${O}/>`;
+  }
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${b}</svg>`;
+}
+const EYE_OFF = `<svg viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="#fff"/><path d="M4 20L20 4" stroke="#3b332d" stroke-width="5"/><path d="M4 20L20 4" stroke="#fff" stroke-width="2"/></svg>`;
+
+/* deterministic sprinkle of grass tufts */
+function rng(seed) { let x = seed | 0 || 1; return () => ((x = (x * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff); }
+function placeArt(P) {
+  const O = `stroke="#4a3a2c" stroke-width="2.5" stroke-linejoin="round"`;
+  const g = (x, y, inner) => `<g transform="translate(${x} ${y})">${inner}</g>`;
+  const tree = (x, y, s = 1, fruit = true) => g(x, y, `<g transform="scale(${s})"><rect x="-5" y="0" width="10" height="26" rx="3" fill="#7b5233" ${O}/>
+      <circle cx="0" cy="-12" r="24" fill="#4f9a45" ${O}/><circle cx="-11" cy="-18" r="12" fill="#62b257"/><circle cx="9" cy="-22" r="9" fill="#73c266"/>
+      ${fruit ? `<circle cx="-12" cy="-6" r="4" fill="#e0483f"/><circle cx="10" cy="-10" r="4" fill="#e0483f"/><circle cx="1" cy="-26" r="4" fill="#e0483f"/>` : ""}</g>`);
+  const house = (x, y, roof, w = 46) => g(x, y, `<rect x="${-w / 2}" y="-30" width="${w}" height="32" fill="#f6e6c6" ${O}/>
+      <path d="M${-w / 2 - 6} -28 L0 -58 L${w / 2 + 6} -28z" fill="${roof}" ${O}/><rect x="-7" y="-16" width="14" height="18" rx="2" fill="#8a5a36" ${O}/>
+      <rect x="${w / 2 - 16}" y="-24" width="9" height="9" fill="#bfe0f5" stroke="#4a3a2c" stroke-width="2"/>`);
+  let inner = `<ellipse cx="0" cy="8" rx="128" ry="50" fill="#bfe39a" opacity=".75"/>`;
+  switch (P.art) {
+    case "orchard": inner += tree(-58, -8, 1.05) + tree(54, -14, 0.95) + tree(0, -38, 1.1); break;
+    case "village": inner += house(-52, 0, "#c4532f") + house(50, -4, "#8f5b3a", 50) + house(0, -30, "#d0883a", 40); break;
+    case "town": inner += house(-58, 2, "#4f7fc4") + house(56, -2, "#c4532f", 50) + house(0, -32, "#6b9a45", 42) +
+      g(0, 18, `<ellipse cx="0" cy="0" rx="16" ry="7" fill="#8fa0ad" ${O}/><path d="M-14 -2v-18h28v18" fill="none" ${O}/><path d="M-18 -22h36" ${O}/>`); break;
+    case "farm": inner += g(-20, 0, `<rect x="-38" y="-40" width="76" height="44" fill="#c9473a" ${O}/><path d="M-46 -38 L0 -72 L46 -38z" fill="#9b3328" ${O}/>
+        <rect x="-14" y="-26" width="28" height="30" fill="#f4ead6" ${O}/><path d="M-14 -26l28 30M14 -26l-28 30" stroke="#c9473a" stroke-width="3"/>`) +
+      g(62, 0, `<path d="M-22 2c0-26 10-36 22-36s22 10 22 36z" fill="#efc65a" ${O}/><path d="M-12 -12h24M-17 -2h34" stroke="#c99a2a" stroke-width="2"/>`); break;
+    case "market": inner += [[-50, "#c4532f"], [50, "#3b74e8"]].map(([x, col]) => g(x, 0, `<rect x="-34" y="-30" width="68" height="32" fill="#f3e1bd" ${O}/>
+        <path d="M-40 -30h80l-6 -20h-68z" fill="${col}" ${O}/><path d="M-26 -50l-4 20M-6 -50v20M14 -50l2 20M30 -50l4 20" stroke="#fff" stroke-width="5"/>
+        <path d="M-40 -30h80l-6 -20h-68z" fill="none" ${O}/><circle cx="-14" cy="-14" r="6" fill="#e0483f"/><circle cx="2" cy="-14" r="6" fill="#f2c443"/><circle cx="16" cy="-14" r="6" fill="#5fae45"/>`)).join(""); break;
+    case "castle": inner = `<ellipse cx="0" cy="8" rx="140" ry="52" fill="#bfe39a" opacity=".75"/>` + g(0, 0, `
+        <rect x="-80" y="-58" width="160" height="62" fill="#ddd5c4" ${O}/>
+        <path d="M-80 -58v-10h14v10M-52 -58v-10h14v10M-24 -58v-10h14v10M4 -58v-10h14v10M32 -58v-10h14v10M60 -58v-10h20v10" fill="#ddd5c4" ${O}/>
+        <rect x="-104" y="-92" width="38" height="96" fill="#e6dfd0" ${O}/><path d="M-110 -92 L-85 -128 L-60 -92z" fill="#4c6fb5" ${O}/>
+        <rect x="66" y="-92" width="38" height="96" fill="#e6dfd0" ${O}/><path d="M60 -92 L85 -128 L110 -92z" fill="#4c6fb5" ${O}/>
+        <path d="M-85 -128v-18M85 -128v-18" stroke="#4a3a2c" stroke-width="2.5"/><path d="M-85 -146l16 5-16 5zM85 -146l16 5-16 5z" fill="#e0483f"/>
+        <path d="M-20 4v-30a20 20 0 0140 0v30z" fill="#5a4636" ${O}/>
+        <rect x="-92" y="-70" width="12" height="18" rx="6" fill="#5a4636"/><rect x="80" y="-70" width="12" height="18" rx="6" fill="#5a4636"/>
+        <rect x="-44" y="-40" width="12" height="16" rx="6" fill="#5a4636"/><rect x="32" y="-40" width="12" height="16" rx="6" fill="#5a4636"/>`); break;
+  }
+  return `<g transform="translate(${P.x} ${P.y - 46})">${inner}</g>
+    <g transform="translate(${P.x} ${P.y - (P.art === "castle" ? 205 : 140)})"><rect x="-56" y="-15" width="112" height="30" rx="15" fill="#fffaf1" stroke="#4a3a2c" stroke-width="2"/>
+    <text x="0" y="6" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="600" font-size="19" fill="#3a2c22">${P.name}</text></g>`;
+}
+function routeGeom(W, r) {
+  const A = W.places[W.pi[r.a]], B = W.places[W.pi[r.b]];
+  const ay = A.y + 30, by = B.y + 30;
+  if (r.via) return { d: `M${A.x} ${ay} Q ${2 * r.via[0] - (A.x + B.x) / 2} ${2 * r.via[1] - (ay + by) / 2} ${B.x} ${by}`, mid: r.via };
+  return { d: `M${A.x} ${ay} L ${B.x} ${by}`, mid: r.deck || [(A.x + B.x) / 2, (ay + by) / 2], ang: Math.atan2(by - ay, B.x - A.x) * 180 / Math.PI };
+}
+function mapSVG(W) {
+  const K = W.K, R = rng(K.day * 977);
+  let s = `<svg class="map" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice">
+  <defs><radialGradient id="gr" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#b4dc8a"/><stop offset="1" stop-color="#8cc46a"/></radialGradient></defs>
+  <rect width="1000" height="600" fill="url(#gr)"/>`;
+  for (let i = 0; i < 90; i++) { const x = R() * 1000, y = R() * 600; s += `<path d="M${x} ${y}l3 -8 3 8M${x + 4} ${y}l3 -6 2 6" stroke="#79b257" stroke-width="2" fill="none" stroke-linecap="round"/>`; }
+  for (let i = 0; i < 14; i++) { const x = R() * 1000, y = R() * 600; s += `<circle cx="${x}" cy="${y}" r="3" fill="${["#fff6d8", "#ffd1dc", "#fff"][i % 3]}"/>`; }
+  for (const w of K.water || []) s += `<path d="${w.d}" stroke="#4f9fd6" stroke-width="${w.w + 10}" fill="none" stroke-linecap="round" opacity=".55"/>
+    <path d="${w.d}" stroke="#6cb8e8" stroke-width="${w.w}" fill="none" stroke-linecap="round"/>
+    <path d="${w.d}" stroke="#a9dcf7" stroke-width="3" stroke-dasharray="18 28" fill="none" stroke-linecap="round"/>`;
+  for (const r of W.routes) {
+    const G = routeGeom(W, r);
+    if (r.type === "river" || r.type === "moat") {
+      s += `<path d="${G.d}" stroke="#fff" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round" fill="none" opacity=".95"/>`;
+    } else if (r.type === "tunnel") {
+      s += `<path d="${G.d}" stroke="#6e5a48" stroke-width="12" stroke-dasharray="14 10" fill="none" opacity=".55" stroke-linecap="round"/>`;
+    } else {
+      s += `<path d="${G.d}" stroke="#a88a5c" stroke-width="30" fill="none" stroke-linecap="round" opacity=".5"/>
+        <path d="${G.d}" stroke="#e3cc98" stroke-width="24" fill="none" stroke-linecap="round"/>
+        <path d="${G.d}" stroke="#f1e2bd" stroke-width="3" stroke-dasharray="10 14" fill="none"/>`;
+    }
+  }
+  for (const r of W.routes) {
+    const G = routeGeom(W, r), [mx, my] = G.mid;
+    if (r.type === "bridge") s += `<g transform="translate(${mx} ${my}) rotate(${G.ang || 0})"><rect x="-56" y="-22" width="112" height="44" rx="6" fill="#b07a45" stroke="#4a3a2c" stroke-width="2.5"/>
+        ${[-40, -24, -8, 8, 24, 40].map(x => `<path d="M${x} -20v40" stroke="#8a5a33" stroke-width="2"/>`).join("")}
+        <path d="M-56 -22h112M-56 22h112" stroke="#5c3b1e" stroke-width="5" stroke-linecap="round"/></g>`;
+    if (r.type === "gate") s += `<g transform="translate(${mx} ${my}) rotate(${G.ang || 0})"><rect x="-30" y="-24" width="60" height="48" rx="4" fill="#b07a45" stroke="#4a3a2c" stroke-width="2.5"/>
+        <path d="M-30 -28v56M30 -28v56" stroke="#6b6460" stroke-width="9" stroke-linecap="round"/><path d="M-30 -28v56M30 -28v56" stroke="#9a938c" stroke-width="5" stroke-linecap="round"/></g>`;
+    if (r.type === "tunnel") {
+      const A = W.places[W.pi[r.a]], B = W.places[W.pi[r.b]];
+      for (const P of [A, B]) s += `<path d="M${P.x - 18} ${P.y + 120}a18 18 0 0136 0z" fill="#3e3128" stroke="#4a3a2c" stroke-width="2"/>`;
+    }
+    const lx = mx, ly = my + (r.type === "bridge" || r.type === "gate" ? -44 : 0);
+    s += `<g transform="translate(${lx} ${ly})"><rect x="${-r.name.length * 4.6 - 10}" y="-11" width="${r.name.length * 9.2 + 20}" height="22" rx="11" fill="${r.type === "tunnel" ? "#4a3a2c" : r.type === "river" || r.type === "moat" ? "#2f74b0" : "#fffaf1"}" opacity=".92"/>
+      <text x="0" y="5" text-anchor="middle" font-family="Nunito, sans-serif" font-weight="800" font-size="13.5" fill="${r.type === "tunnel" || r.type === "river" || r.type === "moat" ? "#fff" : "#4a3a2c"}">${r.name}</text></g>`;
+  }
+  for (const t of W.things) if (t.launch) {
+    const P = W.places[W.pi[t.at]];
+    for (const to of t.launch.to) { const Q = W.places[W.pi[to]]; s += `<path d="M${P.x} ${P.y} Q ${(P.x + Q.x) / 2} ${Math.min(P.y, Q.y) - 230} ${Q.x} ${Q.y - 40}" stroke="#fff" stroke-width="3" stroke-dasharray="3 10" fill="none" opacity=".7" stroke-linecap="round"/>`; }
+  }
+  for (const P of W.places) s += placeArt(P);
+  return s + `</svg>`;
+}
+
+/* =====================================================================
+   GAME STATE + UI
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+let KI = 0, W, S, S0, hist = [], plan = [], sel = -1, busted = null, won = null, busts = 0, SOL = null;
+let amendments = [];          // per kingdom, session only
+const amendStore = {};        // kingdom id -> amendments[]
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const variantKey = () => "tl:found:" + W.K.id + ":" + (amendments.length ? JSON.stringify(amendments) : "base");
+const getFound = () => store.get(variantKey(), {});
+
+function loadKingdom(i) {
+  KI = i; const K = KINGDOMS[i];
+  amendments = amendStore[K.id] || [];
+  W = compile(K, amendments);
+  S0 = initState(W); S = S0; hist = []; plan = []; sel = -1; busted = null; won = null; busts = 0; SOL = null;
+  $("mapHost").innerHTML = mapSVG(W);
+  $("tokens").innerHTML = "";
+  hideOverlays();
+  renderTabs(); renderAll();
+  setTimeout(runLawyers, 30);
+}
+function runLawyers() { SOL = solve(W); renderLoops(); renderAmend(); }
+
+/* the daily rotation: everyone gets the same kingdom on the same date */
+const EPOCH = Date.UTC(2026, 10, 27);
+function todayIndex() { // rolls over at the player's local midnight, like Wordle
+  const d = new Date(), n = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / 86400000);
+  return ((n % KINGDOMS.length) + KINGDOMS.length) % KINGDOMS.length;
+}
+function renderTabs() {
+  const ti = todayIndex();
+  $("tabs").innerHTML = KINGDOMS.map((k, i) => `<button class="tab ${i === KI ? "on" : ""}" data-k="${i}">Day ${k.day} · ${k.title}<small>${k.level}${i === ti ? " · today" : ""}</small></button>`).join("");
+  $("tabs").querySelectorAll(".tab").forEach(b => (b.onclick = () => loadKingdom(+b.dataset.k)));
+}
+function renderAll() { renderTokens(); renderMission(); renderLaws(); renderSel(); renderPlan(); renderLoops(); renderAmend(); renderManual(); renderButtons(); }
+
+/* ---------- tokens ---------- */
+function layout() {
+  const pos = {}, slot = W.K.slot || 95;
+  const SL = [[-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [-2, 0.5], [2, 0.5]];
+  const byPlace = W.places.map(() => []);
+  for (let t = 0; t < W.NT; t++) if (S[t] < H) byPlace[S[t]].push(t);
+  const put = (t, x, y, sz, d) => {
+    pos[t] = { x, y, sz, d };
+    const ks = kidsOf(W, S, t), cs = Math.max(36, sz * 0.6);
+    ks.forEach((c, i) => {
+      const n = ks.length;
+      const ox = n === 1 ? sz * 0.4 : (i - (n - 1) / 2) * cs * 0.95;
+      const oy = n === 1 ? -sz * 0.4 : -sz * 0.56;
+      put(c, x + ox, y + oy, cs, d + 1);
+    });
+  };
+  byPlace.forEach((list, p) => {
+    const P = W.places[p];
+    list.forEach((t, j) => { const [cx, cy] = SL[j] || [0, 2]; put(t, P.x + cx * slot, P.y + 62 + cy * 92, 78, 0); });
+  });
+  return pos;
+}
+function renderTokens(flyId) {
+  const pos = layout(), host = $("tokens");
+  for (let t = 0; t < W.NT; t++) {
+    const T = W.things[t], p = pos[t];
+    let el = host.querySelector(`[data-t="${t}"]`);
+    if (!el) {
+      el = document.createElement("div"); el.className = "tok"; el.dataset.t = t;
+      el.innerHTML = `<div class="disc"></div><div class="eye">${EYE_OFF}</div><div class="lbl">${T.name}</div>`;
+      el.addEventListener("click", e => { e.stopPropagation(); select(t); });
+      el.title = T.name;
+      host.appendChild(el);
+    }
+    const col = colorOf(W, S, t);
+    if (el.dataset.c !== col) { el.querySelector(".disc").innerHTML = icon(T.art, col); el.dataset.c = col; }
+    el.classList.toggle("fly", flyId === t);
+    el.style.left = (p.x / 10) + "%"; el.style.top = (p.y / 6) + "%";
+    el.style.setProperty("--s", p.sz); el.style.setProperty("--d", p.d);
+    el.classList.toggle("child", p.d > 0);
+    el.classList.toggle("hidden", isHidden(W, S, t));
+    el.classList.toggle("sel", sel === t);
+    el.classList.toggle("culprit", !!(busted && busted.v.some(v => v.t === t)));
+  }
+}
+function fitBoard() { const b = $("board"); b.style.setProperty("--u", b.clientWidth / 1000 + "px"); }
+
+/* ---------- side panel ---------- */
+function renderMission() {
+  const K = W.K;
+  $("dayLbl").textContent = `Day ${K.day} · ${K.level}`;
+  $("mission").innerHTML = `${K.mission}<div class="flavor">${K.flavor}</div>`;
+  let pips = "";
+  for (let i = 0; i < W.budget; i++) pips += `<span class="pip ${i < plan.length ? (busted && i === plan.length - 1 ? "bust" : "used") : ""}"></span>`;
+  $("budget").innerHTML = pips + `<span class="txt">${W.budget - plan.length} of ${W.budget} actions left</span>`;
+}
+function renderLaws() {
+  const broken = busted ? new Set(busted.v.map(v => v.law)) : new Set();
+  let ai = 0;
+  $("laws").innerHTML = W.laws.map((L, i) => `<li class="${L.amend ? "amend" : ""} ${broken.has(i) ? "broken" : ""}"><span>${L.amend ? `<em>Amendment ${++ai} (yours)</em>` : ""}${lawText(W, L)}</span></li>`).join("");
+}
+function whereText(t) {
+  const l = S[t];
+  if (l < H) return "At the " + W.places[l].name;
+  const Hh = W.things[l - H], k = holderKind(Hh);
+  const pre = k === "container" ? "Inside " : k === "clothing" ? "Wearing… inside " : k === "vehicle" ? "Riding on " : "Carried by ";
+  return pre + the(Hh) + " · " + W.places[placeOf(S, t)].name;
+}
+function renderSel() {
+  const card = $("selCard");
+  if (sel < 0) {
+    card.innerHTML = `<h2>Actions</h2><div class="hint">Tap anything in the kingdom to see what it can do.</div>`;
+    return;
+  }
+  const T = W.things[sel], col = colorOf(W, S, sel), hid = isHidden(W, S, sel);
+  const tags = T.tags.filter(g => g !== "tool" && g !== "machine" || true);
+  const looks = T.looks ? `<span class="chip">guards see: ${T.looks}</span>` : "";
+  let html = `<div class="thing"><div class="ic">${icon(T.art, col)}</div><div><div class="nm">${T.name}</div><div class="where">${whereText(sel)}</div>
+    <div class="chips"><span class="chip"><span class="sw" style="background:${COLORS[col]}"></span>${col}</span>${tags.map(g => `<span class="chip">${g}</span>`).join("")}${looks}
+    ${hid ? `<span class="chip hid">hidden from guards</span>` : ""}${T.hold ? `<span class="chip">holds ${T.hold.cap}${T.hold.hides ? " · hides it" : ""}</span>` : ""}</div></div></div>`;
+  const acts = actionsFor(W, S).filter(a => a.x === sel || a.h === sel || a.tool === sel || (a.t === "take" && S[a.x] === H + sel));
+  if (busted || won) html += `<div class="hint" style="margin-top:10px">${busted ? "You've been busted. Undo or start over." : "Mission complete!"}</div>`;
+  else if (!acts.length) html += `<div class="hint" style="margin-top:10px">${T.fixed && !T.paint && !T.launch ? "It's fixed in place." : "Nothing it can do right here."}</div>`;
+  else html += `<div class="acts">` + acts.map((a, i) => `<button class="act" data-i="${i}"><span class="vb ${a.t}">${VERB[a.t]}</span><span>${actText(W, S, a)}</span></button>`).join("") + `</div>`;
+  card.innerHTML = `<h2>Actions</h2>` + html;
+  card.querySelectorAll(".act").forEach(b => (b.onclick = () => doAct(acts[+b.dataset.i])));
+}
+function renderPlan() {
+  $("plan").innerHTML = plan.map((a, i) => `<li class="${busted && i === plan.length - 1 ? "bad" : ""}">${a.text}</li>`).join("");
+}
+function renderButtons() {
+  $("undoBtn").disabled = !plan.length;
+  $("resetBtn").disabled = !plan.length;
+}
+function renderManual() {
+  const lk = W.things.filter(t => t.looks).map(t => `${the(t)} looks like <b>${t.looks}</b>`);
+  const looksLine = lk.length ? `Guards judge by looks: ${lk.join(", and ")}, whatever's inside.` : "";
+  $("manual").innerHTML = [
+    "Guards only judge what they can <b>see</b>. Anything inside a closed container (or worn under a cloak) is invisible to them.",
+    "Laws are checked after <b>every</b> action. Break one in plain sight and you're busted.",
+    "A thing <b>crosses</b> a route when it travels along it, along with everything it's visibly carrying.",
+    "A <b>passenger</b> is any person or animal the guards can see riding along.",
+    looksLine,
+    "Flying (by catapult) doesn't cross any route.",
+    "Hidden things don't count for <i>or</i> against you. A hidden passenger isn't a passenger.",
+  ].filter(Boolean).map(x => `<li>${x}</li>`).join("");
+}
+function renderLoops() {
+  const found = getFound();
+  if (!SOL) { $("loops").innerHTML = `<div class="hint">The royal lawyers are counting loopholes…</div>`; $("loopCount").textContent = ""; $("lawyers").textContent = ""; return; }
+  const F = SOL.families;
+  const n = F.filter(f => found[f.key]).length;
+  $("loopCount").textContent = `${n} / ${F.length} found`;
+  $("loops").innerHTML = F.map((f, i) => {
+    const nm = W.K.names[f.key];
+    if (found[f.key]) return `<div class="loop found"><div class="lk">${CHECK}</div><div><div class="t">${nm ? nm[0] : f.labels.join(" + ")}</div><div class="s">Uses: ${f.labels.join(" + ")} · your best ${found[f.key]} actions (par ${f.len})</div></div></div>`;
+    return `<div class="loop"><div class="lk">${LOCK}</div><div><div class="t">Undiscovered loophole</div><div class="s" id="hint${i}">Par ${f.len} actions</div></div><button class="hintbtn" data-i="${i}">Hint</button></div>`;
+  }).join("") || `<div class="hint">No loopholes. This kingdom is airtight.</div>`;
+  $("loops").querySelectorAll(".hintbtn").forEach(b => (b.onclick = () => {
+    const f = F[+b.dataset.i]; $("hint" + b.dataset.i).textContent = `Par ${f.len} actions · involves: ${f.labels.join(" + ")}`; b.remove();
+  }));
+  $("lawyers").textContent = `The royal lawyers checked every plan of up to ${W.budget} actions and found ${F.length} distinct loophole${F.length === 1 ? "" : "s"}.`;
+}
+const LOCK = `<svg viewBox="0 0 24 24" width="16" height="16"><rect x="5" y="11" width="14" height="10" rx="2" fill="#7c6e62"/><path d="M8 11V8a4 4 0 018 0v3" fill="none" stroke="#7c6e62" stroke-width="2.5"/></svg>`;
+const CHECK = `<svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+/* ---------- actions ---------- */
+function select(t) { if (busted || won) return; sel = sel === t ? -1 : t; renderTokens(); renderSel(); }
+function doAct(a) {
+  if (busted || won) return;
+  if (plan.length >= W.budget) { toast("Out of actions. Undo or start over."); return; }
+  a.text = actText(W, S, a);
+  const r = applyAct(W, S, a);
+  hist.push(S); S = r.s; plan.push(a);
+  const v = violations(W, S, r.ev);
+  if (v.length) { busted = { v, a }; busts++; }
+  else if (goalMet(W, S)) won = classify(W, plan, SOL ? SOL.families : []);
+  if (a.t === "move" || a.t === "launch") sel = a.x; // keep following the traveller
+  renderTokens(a.t === "launch" ? a.x : -1);
+  renderMission(); renderLaws(); renderSel(); renderPlan(); renderButtons();
+  if (busted) setTimeout(showBust, 650);
+  else if (won) setTimeout(showWin, 650);
+  else if (plan.length >= W.budget) toast("That was your last action. Undo or start over.");
+}
+function undo() { if (!plan.length) return; S = hist.pop(); plan.pop(); busted = null; won = null; hideOverlays(); renderAll(); }
+function reset() { S = S0; hist = []; plan = []; busted = null; won = null; sel = -1; hideOverlays(); renderAll(); }
+function hideOverlays() { $("ovBust").classList.remove("show"); $("ovWin").classList.remove("show"); }
+
+function showBust() {
+  const v = busted.v[0], L = W.laws[v.law], T = W.things[v.t];
+  $("bustCard").innerHTML = `<div class="stamp bad">BUSTED!</div>
+    <h3>The guards saw ${the(T)}.</h3>
+    <div class="law">Law ${v.law + 1}: ${lawText(W, L)}</div>
+    <p>${bustWhy(L, v)}</p>
+    <div class="row"><button class="btn" id="bUndo">Undo that action</button><button class="btn alt" id="bReset">Start over</button></div>`;
+  $("ovBust").classList.add("show");
+  $("bUndo").onclick = undo; $("bReset").onclick = reset;
+}
+function bustWhy(L, v) {
+  const T = W.things[v.t];
+  switch (L.k) {
+    case "cross": return `${The(T)} was in plain sight on the ${routeName(W, L.route)}.`;
+    case "in": return `${The(T)} is visible in the ${W.places[placeOf(S, v.t)].name}.`;
+    case "carry": return `Nobody the guards could see was riding on ${the(T)}.`;
+    case "limit": return `That's one crossing too many today.`;
+    case "ban": return L.act === "paint" ? "Painting is forbidden there, whatever the colour." : "Launching things in there is forbidden.";
+  }
+  return "";
+}
+function showWin() {
+  const f = won, found = getFound();
+  const isNew = !found[f.key];
+  if (!found[f.key] || found[f.key] > plan.length) { found[f.key] = plan.length; store.set(variantKey(), found); }
+  const nm = W.K.names[f.key];
+  const total = SOL ? SOL.families.length : "?";
+  const got = SOL ? SOL.families.filter(x => found[x.key]).length : Object.keys(found).length;
+  const par = SOL && SOL.families.length ? Math.min(...SOL.families.map(x => x.len)) : plan.length;
+  $("winCard").innerHTML = `<div class="stamp ok">${isNew ? "LOOPHOLE FOUND!" : "LOOPHOLE AGAIN"}</div>
+    <h3>${nm ? nm[0] : "A loophole: " + f.labels.join(" + ")}</h3>
+    ${nm ? `<div class="why">${nm[1]}</div>` : `<div class="why">Uses: ${f.labels.join(" + ")}</div>`}
+    <div class="stats"><div><b>${plan.length}</b><span>actions (par ${par})</span></div><div><b>${got}/${total}</b><span>loopholes</span></div><div><b>${busts}</b><span>busts</span></div></div>
+    <div class="row"><button class="btn ok" id="wAgain">Find another loophole</button><button class="btn alt" id="wShare">Copy result</button></div>`;
+  $("ovWin").classList.add("show");
+  $("wAgain").onclick = reset;
+  $("wShare").onclick = () => share(got, total, par);
+  renderLoops(); renderAmend();
+}
+function share(got, total, par) {
+  const found = getFound();
+  const best = Math.min(...Object.values(found));
+  const squares = SOL ? SOL.families.map(f => (found[f.key] ? "🟩" : "⬜")).join("") : "";
+  const txt = `Tiny Loopholes · Day ${W.K.day} "${W.K.title}"${amendments.length ? ` (+${amendments.length} amendment${amendments.length > 1 ? "s" : ""})` : ""}\n⚖️ ${got}/${total} loopholes ${squares}\n🎯 best ${best} actions (par ${par}) · 🚨 ${busts} busted`;
+  const done = () => toast("Result copied. Paste it anywhere.");
+  try { navigator.clipboard.writeText(txt).then(done, () => fallbackCopy(txt, done)); } catch (e) { fallbackCopy(txt, done); }
+}
+function fallbackCopy(txt, done) {
+  const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); done(); } catch (e) { toast("Couldn't copy"); }
+  ta.remove();
+}
+let toastT; function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2200); }
+
+/* ---------- amendment workshop ---------- */
+let draft = { k: "cross", f: 0, route: null, place: null, v: null, n: 1 };
+let verdict = null;
+function filterOptions() {
+  const opts = [{ label: "anything", f: { any: true } }];
+  const cols = new Set(), tags = new Set();
+  for (const t of W.things) { if (!t.fixed) cols.add(t.color); if (t.paint) cols.add(t.paint); t.tags.forEach(g => g !== "tool" && g !== "machine" && tags.add(g)); }
+  [...cols].forEach(c => opts.push({ label: c + " things", f: { color: c } }));
+  [...cols].forEach(c => opts.push({ label: "non-" + c + " things", f: { notColor: c } }));
+  [...tags].forEach(g => opts.push({ label: TAG_PLURAL[g] || g, f: { tag: g } }));
+  return opts;
+}
+function draftLaw() {
+  const F = filterOptions()[draft.f] || filterOptions()[0];
+  const rt = draft.route || W.routes[0].type, pl = draft.place || W.places[W.places.length - 1].id;
+  switch (draft.k) {
+    case "cross": return { k: "cross", route: rt, f: F.f };
+    case "in": return { k: "in", place: pl, f: F.f };
+    case "carry": return { k: "carry", v: { tag: draft.v || "cart" }, need: { anyTag: ["person", "animal"], label: "a passenger" } };
+    case "limit": return { k: "limit", route: rt, n: draft.n };
+    case "ban-paint": return { k: "ban", act: "paint", place: pl };
+    case "ban-launch": return { k: "ban", act: "launch", place: pl };
+  }
+}
+function renderAmend() {
+  const card = $("amendCard"), found = getFound();
+  const any = SOL && SOL.families.some(f => found[f.key]);
+  const routeTypes = [...new Set(W.routes.map(r => r.type))];
+  const vehicles = [...new Set(W.things.filter(t => t.walk === "wheels" || t.walk === "boat").map(t => t.tags.includes("cart") ? "cart" : "boat"))];
+  const sel_ = (name, items, cur) => `<select data-k="${name}">${items.map(([v, l]) => `<option value="${v}" ${String(v) === String(cur) ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+  const fo = filterOptions().map((o, i) => [i, o.label]);
+  const ro = routeTypes.map(t => [t, "the " + routeName(W, t)]);
+  const po = W.places.map(p => [p.id, "the " + p.name]);
+  draft.route = draft.route && routeTypes.includes(draft.route) ? draft.route : routeTypes[0];
+  draft.place = draft.place && W.pi[draft.place] !== undefined ? draft.place : W.places[W.places.length - 1].id;
+  let tpl = "";
+  switch (draft.k) {
+    case "cross": tpl = `No ${sel_("f", fo, draft.f)} may cross ${sel_("route", ro, draft.route)}`; break;
+    case "in": tpl = `No ${sel_("f", fo, draft.f)} allowed in ${sel_("place", po, draft.place)}`; break;
+    case "carry": tpl = `Every ${sel_("v", vehicles.map(v => [v, v]), draft.v || vehicles[0])} must carry a passenger`; break;
+    case "limit": tpl = `${sel_("route", ro, draft.route)} may be crossed only ${sel_("n", [[1, "once"], [2, "twice"], [3, "3 times"]], draft.n)}`; break;
+    case "ban-paint": tpl = `No painting in ${sel_("place", po, draft.place)}`; break;
+    case "ban-launch": tpl = `Nothing may be launched into ${sel_("place", po, draft.place)}`; break;
+  }
+  const kinds = [["cross", "No … may cross …"], ["in", "No … allowed in …"], ["carry", "Every vehicle must carry…"], ["limit", "Crossing limit"], ["ban-paint", "No painting in …"], ["ban-launch", "No launching into …"]]
+    .filter(([k]) => (k !== "carry" || vehicles.length) && (k !== "ban-launch" || W.things.some(t => t.launch)) && (k !== "ban-paint" || W.things.some(t => t.paint)));
+  card.innerHTML = `<h2>Propose an amendment</h2>
+    ${any ? "" : `<div class="hint" style="margin-bottom:8px">Find a loophole first, then try to close it.</div>`}
+    <div class="hint" style="font-size:13px">Write one new law. The lawyers re-check every plan: a good amendment closes loopholes <b>without</b> making the mission impossible.</div>
+    <div class="tpl">${sel_("kind", kinds, draft.k)}</div>
+    <div class="tpl">${tpl}</div>
+    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="aTest" ${any ? "" : "disabled"}>Ask the lawyers</button>
+    ${amendments.length ? `<button class="btn alt" id="aRepeal">Repeal amendments</button>` : ""}</div>
+    <div id="aVerdict">${verdict || ""}</div>`;
+  card.querySelectorAll("select").forEach(s => (s.onchange = () => {
+    const k = s.dataset.k, v = s.value;
+    if (k === "kind") { draft.k = v; draft.f = 0; }
+    else if (k === "f" || k === "n") draft[k] = +v; else draft[k] = v;
+    verdict = null; renderAmend();
+  }));
+  const t = $("aTest"); if (t) t.onclick = testAmendment;
+  const rp = $("aRepeal"); if (rp) rp.onclick = () => { amendStore[W.K.id] = []; verdict = null; loadKingdom(KI); };
+}
+function testAmendment() {
+  const law = draftLaw();
+  $("aVerdict").innerHTML = `<div class="verdict meh">The lawyers are checking every possible plan…</div>`;
+  setTimeout(() => {
+    const W2 = compile(W.K, amendments.concat([law]));
+    const r = solve(W2);
+    const oldKeys = new Set(SOL.families.map(f => f.key)), newKeys = new Set(r.families.map(f => f.key));
+    const closed = [...oldKeys].filter(k => !newKeys.has(k)), open = r.families;
+    const name = k => (W.K.names[k] ? W.K.names[k][0] : k.split("+").join(" + "));
+    let cls, msg;
+    if (r.broken) { cls = "bad"; msg = `<b>Rejected.</b> That law is already broken at dawn, before anyone moves.`; }
+    else if (!open.length) { cls = "bad"; msg = `<b>Rejected.</b> It makes the mission impossible. The Queen does not accept that.`; }
+    else if (!closed.length) { cls = "meh"; msg = `<b>Pointless.</b> It closes no loopholes. All ${open.length} still work.`; }
+    else { cls = "ok"; msg = `<b>Accepted!</b> Closes ${closed.length}: ${closed.map(name).join(", ")}. Still open: ${open.length}.` + (open.some(f => !oldKeys.has(f.key)) ? ` It even created a new loophole!` : ""); }
+    const lawStr = lawText(W2, W2.laws[W2.laws.length - 1]);
+    verdict = `<div class="verdict ${cls}">"${lawStr}"<br>${msg}</div>` +
+      (open.length && !r.broken ? `<div style="margin-top:8px"><button class="btn ok" id="aEnact">Enact it & play the new kingdom</button></div>` : "");
+    $("aVerdict").innerHTML = verdict;
+    const en = $("aEnact");
+    if (en) en.onclick = () => { amendStore[W.K.id] = amendments.concat([law]); verdict = null; loadKingdom(KI); toast("Amendment enacted. Find what's left."); };
+  }, 30);
+}
+
+/* ---------- wiring ---------- */
+$("undoBtn").onclick = undo;
+$("resetBtn").onclick = reset;
+$("guardBtn").onclick = () => { document.body.classList.toggle("guardview"); $("guardBtn").classList.toggle("on"); };
+$("board").addEventListener("click", () => { if (sel >= 0 && !busted && !won) { sel = -1; renderTokens(); renderSel(); } });
+$("helpBtn").onclick = () => $("help").showModal();
+$("helpClose").onclick = () => { $("help").close(); store.set("tl:seenHelp", 1); };
+new ResizeObserver(fitBoard).observe($("board"));
+fitBoard();
+window.TL = { KINGDOMS, compile, solve, initState, actionsFor, applyAct, violations, goalMet, actText, lawText, classify, planWins };
+loadKingdom(window.TL_TEST ? 0 : todayIndex());
+if (!store.get("tl:seenHelp", 0)) setTimeout(() => { if (!window.TL_TEST) $("help").showModal(); }, 400);
+</script>
+</body>
+</html>
